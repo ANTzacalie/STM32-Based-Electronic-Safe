@@ -18,10 +18,10 @@ Cititor_RFID::Cititor_RFID()
     if (getUltimaEroare() == EroareRFID::NicioEroare)
     {
         activareAntena();
+
         /*
-        - TxASKReg (0x15), bitul 6:
-        activam modulatia 100% ASK pentru comunicarea Type A.
-        - Conform datasheet pagina 51;
+            - TxASKReg (0x15), bitul 6, activam modulatia 100% ASK pentru comunicarea Type A.
+            - Conform datasheet pagina 51;
         */
         scriereRegistru(TxASKReg, Force100ASK);
     }
@@ -88,12 +88,9 @@ void Cititor_RFID::initializarePini()
 }
 
 /*
-  - Conform datasheet MFRC522, sectiunea 8.1.2, cititorul comunica prin SPI
-  si functioneaza ca Slave, Microcontrollerul fiind necesar sa fie Master, adica el controleaza comunicatia.
-
+  - Conform datasheet MFRC522, sectiunea 8.1.2, cititorul comunica prin SPI si functioneaza ca Slave, Microcontrollerul fiind necesar sa fie Master, adica el controleaza comunicatia.
   - Initializarea perifericului SPI1.
-  - Configureaza SPI1 in modul Master,
-  pentru comunicarea cu MFRC522.
+  - Configureaza SPI1 in modul Master, pentru comunicarea cu MFRC522.
 
   [Parametru] [Valoare] [Explicație]
    Mode        MASTER    MCU controlează comunicația
@@ -105,9 +102,9 @@ void Cititor_RFID::initializarePini()
    Prescaler   16        Divizăm frecvența SPI
    FirstBit    MSB       Transmitem bitul cel mai semnificativ primul
 
-- CPOL = 0 și CPHA = 0 reprezintă SPI Mode 0, compatibil cu MFRC522.
+   - CPOL = 0 și CPHA = 0 reprezintă SPI Mode 0, compatibil cu MFRC522.
 
-SPI FULL DUPLEX
+   SPI FULL DUPLEX
 */
 void Cititor_RFID::initializareSPI()
 {
@@ -149,14 +146,13 @@ void Cititor_RFID::initializareSPI()
     {
         setEroare(EroareRFID::InitializareEsuata);
     }
+
 }
 
 /*
   - Citeste un registru intern al MFRC522.
   - Comunicatia foloseste SPI1 si NSS controlat manual.
-  - Intr-o citire de registru, primul octet transmis este
-  adresa, iar al doilea generează impulsurile de ceas necesare
-  pentru primirea datelor. Primul octet recepționat este ignorat.
+  - Intr-o citire de registru, primul octet transmis este adresa, iar al doilea generează impulsurile de ceas necesare pentru primirea datelor. Primul octet recepționat este ignorat.
  */
 bool Cititor_RFID::citireRegistru(uint8_t reg, uint8_t &val)
 {
@@ -256,10 +252,8 @@ uint8_t Cititor_RFID::citesteRegistruTest(uint8_t adresa)
 bool Cititor_RFID::scriereRegistru(uint8_t reg, uint8_t val)
 {
 
-    uint8_t date[2] = {
-        static_cast<uint8_t>(
-            (reg & SPI_AddressMask) << SPI_AddressShift),
-        val};
+    // static cast este folosit ca sa nu avem warning de conversie implicita de la int(operatia &, apoi <<) la uint8_t;
+    uint8_t date[2] = {static_cast<uint8_t>((reg & SPI_AddressMask) << SPI_AddressShift), val};
 
     // Selectam cititorul: NSS = LOW;
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);
@@ -328,9 +322,8 @@ uint8_t Cititor_RFID::stocareCard()
 }
 
 /*
- - Va detecta un card, va autentifica sectorul
- folosind Crypto1 si va compara credentialul citit cu cel salvat in memoria microcontrollerului.
- */
+ - Va detecta un card, va autentifica sectorul folosind Crypto1 si va compara credentialul citit cu cel salvat in memoria microcontrollerului.
+*/
 uint8_t Cititor_RFID::verificaCard()
 {
     // TODO
@@ -374,9 +367,9 @@ EroareRFID Cititor_RFID::handleEroare()
 /*
  - Verifica scrierea si citirea registrului 0x2D ca si test;
  - Returneaza:
- - 1 - Valorile scrise au fost citite corect.
- - 0 - Testul a esuat.
- */
+    -> 1 - Valorile scrise au fost citite corect.
+    -> 0 - Testul a esuat.
+*/
 uint8_t Cititor_RFID::testComunicareSPI()
 {
 
@@ -417,7 +410,6 @@ uint8_t Cititor_RFID::testComunicareSPI()
     b1 -> Tx2RFEn , activeaza driverul antenei TX2
  - Pentru activarea antenei(completa), ambii biti trebuie sa fie 1, doar acesti biti din registru;
 */
-
 bool Cititor_RFID::activareAntena()
 {
 
@@ -476,7 +468,6 @@ bool Cititor_RFID::activareAntena()
  - Toate registrele sunt incarcate cu comenzi conform datasheet, pagina 70, tabelul 149;
 
 */
-
 uint8_t Cititor_RFID::detecteazaCard(uint8_t atqa[2])
 {
 
@@ -484,25 +475,19 @@ uint8_t Cititor_RFID::detecteazaCard(uint8_t atqa[2])
     atqa[0] = 0; // oct 1
     atqa[1] = 0; // oct 2
 
-    /*
-      Pregatirea transmisiei conform cu datasheetul MFRC522, reg_init:
-        1. CommandReg    = 0x01
-        2. ComIrqReg     = 0x04
-        3. FIFODataReg   = 0x09
-        4. FIFOLevelReg  = 0x0A
-        5. BitFramingReg = 0x0D
-    */
-    if (!scriereRegistru(CommandReg, PCD_Idle) ||        // state Idle
+    
+    //  Pregatirea transmisiei conform cu datasheetul MFRC522, reg_init:
+    if (!scriereRegistru(CommandReg, PCD_Idle)       ||  // state Idle
         !scriereRegistru(ComIrqReg, ComIrq_ClearAll) ||  // Stergem IRQ vechi
-        !scriereRegistru(FIFOLevelReg, FlushBuffer) ||   // Golim FIFO
-        !scriereRegistru(FIFODataReg, PICC_REQA) ||      // REQA
-        !scriereRegistru(BitFramingReg, Tx7Bits) ||      // Transmitem 7 biti
+        !scriereRegistru(FIFOLevelReg, FlushBuffer)  ||  // Golim FIFO
+        !scriereRegistru(FIFODataReg, PICC_REQA)     ||  // REQA
+        !scriereRegistru(BitFramingReg, Tx7Bits)     ||  // Transmitem 7 biti
         !scriereRegistru(CommandReg, PCD_Transceive) ||  // state Transceive(0x0C)              | comanda 0x0C si bitul StartSend,
         !scriereRegistru(BitFramingReg, StartSend7Bits)) // Incepem trimiterea(bitul StartSend) | pentru a porni transmisia radio;
     {
         return 0;
     }
-
+                                          
     /*
      - Asteptam raspunsul cardului, maximum 30 ms conform datasheet;
      - ComIrqReg:
@@ -591,8 +576,7 @@ uint8_t Cititor_RFID::detecteazaCard(uint8_t atqa[2])
 /*
   - Citeste identificatorul cardului la Cascade Level 1.
   - Se apeleaza dupa ce cardul a raspuns la REQA.
-  - *Momentan presupunem un singur card in campul RF.
- */
+*/
 uint8_t Cititor_RFID::citesteUID_CL1(uint8_t uidCL1[5])
 {
 
@@ -604,24 +588,20 @@ uint8_t Cititor_RFID::citesteUID_CL1(uint8_t uidCL1[5])
 
     // Golim bufferul uidCL1 furnizat;
     for (uint8_t i = 0; i < 5; i++)
+    {
         uidCL1[i] = 0;
+    }
 
-    /*
-     Pregatim MFRC522 pentru anticollision:
-       - Oprim comenzile anterioare.
-       - Stergem intreruperile memorate.
-       - Golim FIFO.
-       - Trimitem SEL_CL1 si NVB.
-     */
-    if (!scriereRegistru(CommandReg, PCD_Idle) ||           // Idle
-        !scriereRegistru(ComIrqReg, ComIrq_ClearAll) ||     // Sterge IRQ
-        !scriereRegistru(FIFOLevelReg, FlushBuffer) ||      // Goleste FIFO
-        !scriereRegistru(CollReg, ValuesAfterColl) ||       // CollReg
-        !scriereRegistru(FIFODataReg, PICC_SEL_CL1) ||      // SEL_CL1
-        !scriereRegistru(FIFODataReg, NVB_Anticollision) || // NVB
-        !scriereRegistru(BitFramingReg, TxFullByte) ||      // 8 biti, 1 octet
-        !scriereRegistru(CommandReg, PCD_Transceive) ||     // Transceive
-        !scriereRegistru(BitFramingReg, StartSend))         // StartSend
+    // Pregatim MFRC522 pentru anticollision:
+    if (!scriereRegistru(CommandReg, PCD_Idle)           ||     // Idle
+        !scriereRegistru(ComIrqReg, ComIrq_ClearAll)     ||     // Sterge IRQ
+        !scriereRegistru(FIFOLevelReg, FlushBuffer)      ||     // Goleste FIFO
+        !scriereRegistru(CollReg, ValuesAfterColl)       ||     // CollReg
+        !scriereRegistru(FIFODataReg, PICC_SEL_CL1)      ||     // SEL_CL1
+        !scriereRegistru(FIFODataReg, NVB_Anticollision) ||     // NVB
+        !scriereRegistru(BitFramingReg, TxFullByte)      ||     // 8 biti, 1 octet
+        !scriereRegistru(CommandReg, PCD_Transceive)     ||     // Transceive
+        !scriereRegistru(BitFramingReg, StartSend))             // StartSend
     {
         return 0;
     }
@@ -682,7 +662,7 @@ uint8_t Cititor_RFID::citesteUID_CL1(uint8_t uidCL1[5])
        verificat reserved, masca bitilor se gaseste la pagina 42;
     */
 
-    // conform NXP datasheet, 0x07 izoleaza exact ultimi trei biti din control, care ei trebuie sa fie zero;
+    // in conform cu datasheetul, RxLastBitsMask izoleaza exact ultimi trei biti din control, care ei trebuie sa fie zero;
     if ((erori & Error_All) != 0 || lungime != 5 || (control & RxLastBitsMask) != 0)
     {
         setEroare(EroareRFID::EroareCitire);
@@ -697,10 +677,10 @@ uint8_t Cititor_RFID::citesteUID_CL1(uint8_t uidCL1[5])
     }
 
     /*
-      Verificam BCC;
-      Conform datasheet XOR intre primii 4 octeti trebuie sa fie egal cu al cincilea octet;
+      - Verificam BCC;
+      - In conformitate cu datasheetul, operatia XOR intre primii 4 octeti trebuie sa fie egal cu al cincilea octet;
     */
-    uint8_t bcc = uidCL1[0] ^ uidCL1[1] ^ uidCL1[2] ^ uidCL1[3]; // Operatia XOR(^);
+    uint8_t bcc = uidCL1[0] ^ uidCL1[1] ^ uidCL1[2] ^ uidCL1[3];
 
     if (bcc != uidCL1[4])
     {
@@ -714,14 +694,7 @@ uint8_t Cititor_RFID::citesteUID_CL1(uint8_t uidCL1[5])
 
 /*
   - Calculeaza CRC_A folosind hardware-ul MFRC522;
-   - ModeReg        = 0x11
-   - CommandReg     = 0x01
-   - DivIrqReg      = 0x05
-   - FIFODataReg    = 0x09
-   - FIFOLevelReg   = 0x0A
-   - CRCResultRegL  = 0x22
-   - CRCResultRegH  = 0x21
- */
+*/
 bool Cititor_RFID::calculeazaCRC_A(const uint8_t *date, uint8_t lungime, uint8_t crc[2])
 {
 
@@ -741,13 +714,13 @@ bool Cititor_RFID::calculeazaCRC_A(const uint8_t *date, uint8_t lungime, uint8_t
     /*
      - Bitii 1:0 = 01 selecteaza valoarea initiala;
      - CRC = 0x6363, folosita pentru CRC_A;
-     - Pastram ceilalti biti nemodificatip
+     - Pastram ceilalti biti nemodificati
     */
     mode = (mode & ClearCRCPreset) | CRCPreset_6363;
 
-    if (!scriereRegistru(ModeReg, mode) ||
+    if (!scriereRegistru(ModeReg, mode)        ||              
         !scriereRegistru(CommandReg, PCD_Idle) ||    // Idle
-        !scriereRegistru(DivIrqReg, CRCIRq) ||       // Stergem CRCIRq
+        !scriereRegistru(DivIrqReg, CRCIRq)    ||    // Stergem CRCIRq
         !scriereRegistru(FIFOLevelReg, FlushBuffer)) // Golim FIFO
     {
         return false;
@@ -806,11 +779,10 @@ bool Cititor_RFID::calculeazaCRC_A(const uint8_t *date, uint8_t lungime, uint8_t
 }
 
 /*
-
  - Comanda SELECT transmite 0x93, 0x70, cei 5 octeți UID CL1 + BCC și cei 2 octeți CRC_A.
  - Cardul răspunde cu 3 octeți: SAK + CRC_L + CRC_H.
  - Pentru un MIFARE Classic 1K cu UID complet după CL1, ne așteptăm la SAK = 0x08, conform datasheet-ului NXP.
-
+             *SAK intors poate fi si diferit, chiar mai mare, 24/32/64, astfel este necesar CL2*
 */
 uint8_t Cititor_RFID::selecteazaCard_CL1(const uint8_t uidCL1[5], uint8_t &sak)
 {
@@ -833,10 +805,10 @@ uint8_t Cititor_RFID::selecteazaCard_CL1(const uint8_t uidCL1[5], uint8_t &sak)
     if (!calculeazaCRC_A(comanda, 7, &comanda[7]))
         return 0;
     // Oprim comanda precedenta si pregatim FIFO;
-    if (!scriereRegistru(CommandReg, PCD_Idle) ||       // Idle
-        !scriereRegistru(ComIrqReg, ComIrq_ClearAll) || // Stergem IRQ
-        !scriereRegistru(FIFOLevelReg, FlushBuffer) ||  // Golim FIFO
-        !scriereRegistru(BitFramingReg, TxFullByte))    // Transmisie pe octeti intregi;
+    if (!scriereRegistru(CommandReg, PCD_Idle)       ||  // Idle
+        !scriereRegistru(ComIrqReg, ComIrq_ClearAll) ||  // Stergem IRQ
+        !scriereRegistru(FIFOLevelReg, FlushBuffer)  ||  // Golim FIFO
+        !scriereRegistru(BitFramingReg, TxFullByte))     // Transmisie pe octeti intregi;
     {
         return 0;
     }
@@ -892,7 +864,7 @@ uint8_t Cititor_RFID::selecteazaCard_CL1(const uint8_t uidCL1[5], uint8_t &sak)
     }
 
     /*
-      - 0xDF verifica toate erorile definite din ErrorReg, fara bitul reserved.
+      - 0xDF(Error_All) verifica toate erorile definite din ErrorReg, fara bitul reserved.
       - SAK trebuie sa contina exact 3 octeti: SAK + CRC_L + CRC_H.
      */
     if ((erori & Error_All) != 0 || lungime != 3 || (control & RxLastBitsMask) != 0)
@@ -929,17 +901,16 @@ uint8_t Cititor_RFID::selecteazaCard_CL1(const uint8_t uidCL1[5], uint8_t &sak)
     return 1;
 }
 
-/* Conform datasheet-ului NXP, comanda MFAuthent = 0x0E primește în FIFO exact 12 octeți:
-// [0x60] [0x04] [FF FF FF FF FF FF] [55 88 F0 06]
-//   │      │          │                │
-// Key A   Bloc     Cheia A          UID (4 octeti)
+/*  Conform datasheet-ului NXP, comanda MFAuthent = 0x0E primește în FIFO exact 12 octeți:
+ // [0x60] [0x04] [FF FF FF FF FF FF] [55 88 F0 06]
+ //   │      │          │                │
+ // Key A   Bloc     Cheia A          UID (4 octeti)
 
 
-0x60 înseamnă autentificare cu Key A, iar 0x61 cu Key B conform datasheet;
-Cheia [EXEMPLU] FF FF FF FF FF FF este cheia implicită întâlnită pe multe carduri MIFARE Classic nepersonalizate.
-Nu este garantat că toate cardurile goale o folosesc.
+    - 0x60 înseamnă autentificare cu Key A, iar 0x61 cu Key B conform datasheet;
+    - Cheia [EXEMPLU] FF FF FF FF FF FF este cheia implicită întâlnită pe multe carduri MIFARE Classic nepersonalizate.
+    - Nu este garantat că toate cardurile goale o folosesc.
 */
-
 uint8_t Cititor_RFID::autentificaBlocKeyA(uint8_t bloc, const uint8_t cheie[6], const uint8_t uid[4])
 {
     if (cheie == nullptr || uid == nullptr)
@@ -1018,9 +989,7 @@ uint8_t Cititor_RFID::autentificaBlocKeyA(uint8_t bloc, const uint8_t cheie[6], 
 }
 
 /*
-
     ***PENTRU TESTE, metoda finala va avea oprireCrypto1 -> dezactivareAntena -> [locked]activareAntena
-
 */
 bool Cititor_RFID::resetareSesiuneRFID()
 {
@@ -1112,8 +1081,8 @@ uint8_t Cititor_RFID::citesteBloc(uint8_t bloc, uint8_t date[16])
     }
 
     // Pornim transmisia catre card;
-    if (!scriereRegistru(CommandReg, PCD_Transceive) || // Transceive
-        !scriereRegistru(BitFramingReg, StartSend))     // StartSend
+    if (!scriereRegistru(CommandReg, PCD_Transceive) || 
+        !scriereRegistru(BitFramingReg, StartSend))     
     {
         return 0;
     }
@@ -1137,7 +1106,7 @@ uint8_t Cititor_RFID::citesteBloc(uint8_t bloc, uint8_t date[16])
     uint8_t lungime = 0;
     uint8_t control = 0;
 
-    if (!citireRegistru(ErrorReg, erori) ||
+    if (!citireRegistru(ErrorReg, erori)       ||
         !citireRegistru(FIFOLevelReg, lungime) ||
         !citireRegistru(ControlReg, control))
     {
@@ -1166,7 +1135,7 @@ uint8_t Cititor_RFID::citesteBloc(uint8_t bloc, uint8_t date[16])
 
     /*
      - Raspunsul trebuie sa contina 18 octeti:
-      16 octeti de date + 2 octeti CRC_A;
+       16 octeti de date + 2 octeti CRC_A;
     */
     if (lungime != 18 || (control & RxLastBitsMask) != 0)
     {
@@ -1209,9 +1178,8 @@ uint8_t Cititor_RFID::citesteBloc(uint8_t bloc, uint8_t date[16])
 }
 
 /*
- - Transmite date prin MFRC522 si asteapta
- confirmarea ACK specifica MIFARE Classic.
- - Bufferul primit trebuie sa contina deja CRC_A.
+    - Transmite date prin MFRC522 si asteapta confirmarea ACK specifica MIFARE Classic.
+    - Bufferul primit trebuie sa contina deja CRC_A.
 */
 bool Cititor_RFID::transmite_cu_ack(const uint8_t *date, uint8_t lungime)
 {
@@ -1219,7 +1187,7 @@ bool Cititor_RFID::transmite_cu_ack(const uint8_t *date, uint8_t lungime)
     // Pregatim registrele pentru transmisie;
     if (!scriereRegistru(CommandReg, PCD_Idle) ||       // Idle
         !scriereRegistru(ComIrqReg, ComIrq_ClearAll) || // Stergem IRQ
-        !scriereRegistru(FIFOLevelReg, FlushBuffer) ||  // Golim FIFO
+        !scriereRegistru(FIFOLevelReg, FlushBuffer)  || // Golim FIFO
         !scriereRegistru(BitFramingReg, TxFullByte))    // 8 biti/octet
     {
         return false;
@@ -1235,8 +1203,8 @@ bool Cititor_RFID::transmite_cu_ack(const uint8_t *date, uint8_t lungime)
     }
 
     // Pornim transmisia radio;
-    if (!scriereRegistru(CommandReg, PCD_Transceive) || // Transceive
-        !scriereRegistru(BitFramingReg, StartSend))     // StartSend
+    if (!scriereRegistru(CommandReg, PCD_Transceive) || 
+        !scriereRegistru(BitFramingReg, StartSend))    
     {
         return false;
     }
@@ -1265,7 +1233,7 @@ bool Cititor_RFID::transmite_cu_ack(const uint8_t *date, uint8_t lungime)
     uint8_t nrOcteti = 0;
     uint8_t control = 0;
 
-    if (!citireRegistru(ErrorReg, erori) ||
+    if (!citireRegistru(ErrorReg, erori)        ||
         !citireRegistru(FIFOLevelReg, nrOcteti) ||
         !citireRegistru(ControlReg, control))
     {
@@ -1327,10 +1295,8 @@ bool Cititor_RFID::transmite_cu_ack(const uint8_t *date, uint8_t lungime)
 }
 
 /*
-
   - Spre deosebire de citire, scrierea se realizează în două etape, conform datasheet-ului NXP, secțiunea 12.3, pagina 22.
   - Scriem un bloc de date MIFARE Classic 1K folosind procedura WRITE in doua etape.
-
 */
 uint8_t Cititor_RFID::scrieBloc(uint8_t bloc, const uint8_t date[16])
 {
@@ -1383,19 +1349,19 @@ uint8_t Cititor_RFID::scrieBloc(uint8_t bloc, const uint8_t date[16])
     // Transmitem comanda WRITE si verificam primul ACK;
     if (!transmite_cu_ack(comanda, 4))
         return 0;
+
     // Transmitem datele si verificam al doilea ACK;
     if (!transmite_cu_ack(buffer, 18))
         return 0;
+
     // Ambele etape au fost confirmate de card cu succes;
     setEroare(EroareRFID::NicioEroare);
     return 1;
 }
 
 /*
- - Modifica Key A din Sector Trailer.
- - Pentru siguranta, acceptam momentan doar
- sectoare cu Access Bits impliciti FF 07 80.
- - Key B si drepturile de acces sunt pastrate.
+    - Modifica Key A din Sector Trailer.
+    - Key B si drepturile de acces sunt pastrate.
 */
 uint8_t Cititor_RFID::modificaKeyA(uint8_t sector, const uint8_t uid[4], const uint8_t cheieVeche[6], const uint8_t cheieNoua[6])
 {
@@ -1477,4 +1443,5 @@ uint8_t Cititor_RFID::modificaKeyA(uint8_t sector, const uint8_t uid[4], const u
     // Cardul a confirmat ambele etape de scriere;
     setEroare(EroareRFID::NicioEroare);
     return 1;
+
 }
