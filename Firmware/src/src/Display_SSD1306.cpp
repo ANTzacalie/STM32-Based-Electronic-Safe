@@ -4,51 +4,53 @@
 #include <string.h>
 #include <stdio.h> // Include snprintf pentru formatarea textelor cu limita de dimensiune.
 
-// TABELELE FONTULUI: definite o singura data, dupa declaratiile lor din clasa.
+// TABELELE FONTULUI: date pentru desenare, nu logica de seif.
 // Font monocrom 5x7: un grup are cinci coloane, iar bitii 0..6 ai fiecarei coloane indica pixelii de sus in jos.
-const uint8_t letters[26][5] = // Defineste tabelul constant al literelor, comun tuturor instantelor clasei.
-{ 
-    {126, 9, 9, 9, 126},        // Defineste cele cinci coloane ale literei A.
-    {127, 73, 73, 73, 54},      // Defineste litera B; numerele sunt masti de pixeli, nu adrese de registre.
-    {62, 65, 65, 65, 34},       // Defineste litera C.
-    {127, 65, 65, 34, 28},      // Defineste litera D.
-    {127, 73, 73, 73, 65},      // Defineste litera E.
-    {127, 9, 9, 9, 1},          // Defineste litera F.
-    {62, 65, 73, 73, 122},      // Defineste litera G.
-    {127, 8, 8, 8, 127},        // Defineste litera H.
-    {0, 65, 127, 65, 0},        // Defineste litera I.
-    {32, 64, 65, 63, 1},        // Defineste litera J.
-    {127, 8, 20, 34, 65},       // Defineste litera K.
-    {127, 64, 64, 64, 64},      // Defineste litera L.
-    {127, 2, 12, 2, 127},       // Defineste litera M.
-    {127, 4, 8, 16, 127},       // Defineste litera N.
-    {62, 65, 65, 65, 62},       // Defineste litera O.
-    {127, 9, 9, 9, 6},          // Defineste litera P.
-    {62, 65, 81, 33, 94},       // Defineste litera Q.
-    {127, 9, 25, 41, 70},       // Defineste litera R.
-    {38, 73, 73, 73, 50},       // Defineste litera S.
-    {1, 1, 127, 1, 1},          // Defineste litera T.
-    {63, 64, 64, 64, 63},       // Defineste litera U.
-    {31, 32, 64, 32, 31},       // Defineste litera V.
-    {63, 64, 56, 64, 63},       // Defineste litera W.
-    {99, 20, 8, 20, 99},        // Defineste litera X.
-    {7, 8, 112, 8, 7},          // Defineste litera Y.
-    {97, 81, 73, 69, 67}        // Defineste litera Z, ultima intrare a tabelului.
-}; 
+const uint8_t Display::litere[26][5] = // Defineste tabelul constant al literelor, comun tuturor instantelor clasei.
+{ // Deschide initializarea fontului A..Z.
+    {126, 9, 9, 9, 126}, // Defineste cele cinci coloane ale literei A.
+    {127, 73, 73, 73, 54}, // Defineste litera B; numerele sunt masti de pixeli, nu adrese de registre.
+    {62, 65, 65, 65, 34}, // Defineste litera C.
+    {127, 65, 65, 34, 28}, // Defineste litera D.
+    {127, 73, 73, 73, 65}, // Defineste litera E.
+    {127, 9, 9, 9, 1}, // Defineste litera F.
+    {62, 65, 73, 73, 122}, // Defineste litera G.
+    {127, 8, 8, 8, 127}, // Defineste litera H.
+    {0, 65, 127, 65, 0}, // Defineste litera I.
+    {32, 64, 65, 63, 1}, // Defineste litera J.
+    {127, 8, 20, 34, 65}, // Defineste litera K.
+    {127, 64, 64, 64, 64}, // Defineste litera L.
+    {127, 2, 12, 2, 127}, // Defineste litera M.
+    {127, 4, 8, 16, 127}, // Defineste litera N.
+    {62, 65, 65, 65, 62}, // Defineste litera O.
+    {127, 9, 9, 9, 6}, // Defineste litera P.
+    {62, 65, 81, 33, 94}, // Defineste litera Q.
+    {127, 9, 25, 41, 70}, // Defineste litera R.
+    {38, 73, 73, 73, 50}, // Defineste litera S.
+    {1, 1, 127, 1, 1}, // Defineste litera T.
+    {63, 64, 64, 64, 63}, // Defineste litera U.
+    {31, 32, 64, 32, 31}, // Defineste litera V.
+    {63, 64, 56, 64, 63}, // Defineste litera W.
+    {99, 20, 8, 20, 99}, // Defineste litera X.
+    {7, 8, 112, 8, 7}, // Defineste litera Y.
+    {97, 81, 73, 69, 67} // Defineste litera Z, ultima intrare a tabelului.
+}; // Incheie cele 26 de litere constante.
 
-static const uint8_t digits[10][5] = // Defineste cele zece cifre in aceeasi organizare de cinci coloane.
-{ 
-    {62, 81, 73, 69, 62},     // Defineste cifra 0.
-    {0, 66, 127, 64, 0},      // Defineste cifra 1.
-    {98, 81, 73, 73, 70},     // Defineste cifra 2.
-    {34, 65, 73, 73, 54},     // Defineste cifra 3.
-    {24, 20, 18, 127, 16},    // Defineste cifra 4.
-    {39, 69, 69, 69, 57},     // Defineste cifra 5.
-    {62, 73, 73, 73, 50},     // Defineste cifra 6.
-    {1, 113, 9, 5, 3},        // Defineste cifra 7.
-    {54, 73, 73, 73, 54},     // Defineste cifra 8.
-    {38, 73, 73, 73, 62}      // Defineste cifra 9.
-}; 
+const uint8_t Display::cifre[10][5] = // Defineste cele zece cifre in aceeasi organizare de cinci coloane.
+{ // Deschide initializarea cifrelor.
+    {62, 81, 73, 69, 62}, // Defineste cifra 0.
+    {0, 66, 127, 64, 0}, // Defineste cifra 1.
+    {98, 81, 73, 73, 70}, // Defineste cifra 2.
+    {34, 65, 73, 73, 54}, // Defineste cifra 3.
+    {24, 20, 18, 127, 16}, // Defineste cifra 4.
+    {39, 69, 69, 69, 57}, // Defineste cifra 5.
+    {62, 73, 73, 73, 50}, // Defineste cifra 6.
+    {1, 113, 9, 5, 3}, // Defineste cifra 7.
+    {54, 73, 73, 73, 54}, // Defineste cifra 8.
+    {38, 73, 73, 73, 62} // Defineste cifra 9.
+}; // Incheie tabelul constant al cifrelor.
+
+const uint8_t Display::mastiPixeli[8] = {1, 2, 4, 8, 16, 32, 64, 128}; // Valorile celor opt biti, de jos in sus.
 
 
 
@@ -664,63 +666,63 @@ bool Display::showPinMismatch() // Defineste eroarea vizuala a repetarii unui PI
     return showMessage(text("CODURILE DIFERA", "PIN DOES NOT MATCH"), text("REINCERCATI", "TRY AGAIN"), "", ""); // Prezinta un rezultat de comparare efectuat de logica viitoare, fara sa compare date secrete.
 } 
 
-// METODA 18 - showCardReading: declarata in include/Display.h, la acelasi numar.
-bool Display::showCardReading() // Defineste ecranul citirii cardului in curs.
-{ 
-    return showMessage(text("CITIRE CARD RFID", "READING RFID CARD"), text("ASTEPTATI CITIREA", "PLEASE WAIT"), "", ""); // Afiseaza asteptarea, fara comenzi catre cititorul RFID.
-} 
+// // METODA 18 - showCardReading: declarata in include/Display.h, la acelasi numar.
+// bool Display::showCardReading() // Defineste ecranul citirii cardului in curs.
+// { 
+//     return showMessage(text("CITIRE CARD RFID", "READING RFID CARD"), text("ASTEPTATI CITIREA", "PLEASE WAIT"), "", ""); // Afiseaza asteptarea, fara comenzi catre cititorul RFID.
+// } 
 
-uint8_t Display::fontColumn(char character, uint8_t column) const // Defineste obtinerea desenului unei singure coloane de caracter.
-{ 
-    if (column >= 5) // Protejeaza indicii celor cinci coloane disponibile.
-    { 
-        return 0; // Intoarce o coloana goala fara acces in afara tabelelor.
-    } 
+// uint8_t Display::fontColumn(char character, uint8_t column) const // Defineste obtinerea desenului unei singure coloane de caracter.
+// { 
+//     if (column >= 5) // Protejeaza indicii celor cinci coloane disponibile.
+//     { 
+//         return 0; // Intoarce o coloana goala fara acces in afara tabelelor.
+//     } 
 
-    if (character >= 'a' && character <= 'z') // Recunoaste literele mici ASCII.
-    { 
-        character = char(character - 'a' + 'A'); // Refoloseste fontul A..Z, fara un al doilea set de litere.
-    } 
+//     if (character >= 'a' && character <= 'z') // Recunoaste literele mici ASCII.
+//     { 
+//         character = char(character - 'a' + 'A'); // Refoloseste fontul A..Z, fara un al doilea set de litere.
+//     } 
 
-    if (character >= 'A' && character <= 'Z') // Selecteaza tabelul literelor pentru o majuscula valida.
-    { 
-        return letters[character - 'A'][column]; // Transforma ASCII in indice 0..25 si returneaza masca coloanei.
-    } 
+//     if (character >= 'A' && character <= 'Z') // Selecteaza tabelul literelor pentru o majuscula valida.
+//     { 
+//         return letters[character - 'A'][column]; // Transforma ASCII in indice 0..25 si returneaza masca coloanei.
+//     } 
 
-    if (character >= '0' && character <= '9') // Selecteaza tabelul cifrelor.
-    { 
-        return digits[character - '0'][column]; // Transforma ASCII in indice 0..9 si intoarce masca de pixeli.
-    } 
+//     if (character >= '0' && character <= '9') // Selecteaza tabelul cifrelor.
+//     { 
+//         return digits[character - '0'][column]; // Transforma ASCII in indice 0..9 si intoarce masca de pixeli.
+//     } 
 
-    switch (character) // Alege semnele de punctuatie folosite de ecrane.
-    { 
+//     switch (character) // Alege semnele de punctuatie folosite de ecrane.
+//     { 
         
-    case '*': // Selecteaza asteriscul folosit la mascarea PIN-ului.
-    { 
-        const uint8_t shape[] = {20, 8, 62, 8, 20}; // Memoreaza cele cinci coloane ale asteriscului.
-        return shape[column]; // Intoarce coloana ceruta, nu o cifra din PIN.
-    } 
-    case '_': // Selecteaza cursorul de introducere.
-        return 64; // Aprinde bitul 6 pe fiecare coloana, formand linia de jos.
-    case '-': // Selecteaza minusul sau marcajul unei valori necunoscute.
-        return 8; // Aprinde bitul 3, formand linia de la mijloc.
-    case ':': // Selecteaza separatorul dintre ore/minute sau eticheta/valoare.
-        return column == 2 ? 36 : 0; // Aprinde doua puncte numai in coloana centrala.
-    case '.': // Selecteaza punctul folosit in meniuri si mesaje.
-        return column == 2 ? 64 : 0; // Aprinde un singur pixel de jos in coloana centrala.
-    case '/': // Selecteaza separatorul datei sau al alternativelor din meniu.
-        return uint8_t(64U >> column); // Deplaseaza cate un bit pentru a forma o diagonala.
-    case '#': // Selecteaza simbolul tastei pentru contrast, folosit numai ca eticheta.
-        return column % 2 ? 127 : 20; // Alterneaza coloanele pline si cele doua linii transversale.
-    case '?': // Selecteaza marcajul unei informatii necunoscute, inclusiv bateria.
-    { 
-        const uint8_t shape[] = {2, 1, 81, 9, 6}; // Defineste cele cinci coloane ale simbolului.
-        return shape[column];                     // Intoarce coloana semnului de intrebare.
-    } 
-    default: // Trateaza spatiul si orice caracter nesuportat de fontul ASCII compact.
-        return 0; // Deseneaza o coloana goala; nu interpreteaza secvente UTF-8 ca indici de tabel.
-    } 
-} 
+//     case '*': // Selecteaza asteriscul folosit la mascarea PIN-ului.
+//     { 
+//         const uint8_t shape[] = {20, 8, 62, 8, 20}; // Memoreaza cele cinci coloane ale asteriscului.
+//         return shape[column]; // Intoarce coloana ceruta, nu o cifra din PIN.
+//     } 
+//     case '_': // Selecteaza cursorul de introducere.
+//         return 64; // Aprinde bitul 6 pe fiecare coloana, formand linia de jos.
+//     case '-': // Selecteaza minusul sau marcajul unei valori necunoscute.
+//         return 8; // Aprinde bitul 3, formand linia de la mijloc.
+//     case ':': // Selecteaza separatorul dintre ore/minute sau eticheta/valoare.
+//         return column == 2 ? 36 : 0; // Aprinde doua puncte numai in coloana centrala.
+//     case '.': // Selecteaza punctul folosit in meniuri si mesaje.
+//         return column == 2 ? 64 : 0; // Aprinde un singur pixel de jos in coloana centrala.
+//     case '/': // Selecteaza separatorul datei sau al alternativelor din meniu.
+//         return uint8_t(64U >> column); // Deplaseaza cate un bit pentru a forma o diagonala.
+//     case '#': // Selecteaza simbolul tastei pentru contrast, folosit numai ca eticheta.
+//         return column % 2 ? 127 : 20; // Alterneaza coloanele pline si cele doua linii transversale.
+//     case '?': // Selecteaza marcajul unei informatii necunoscute, inclusiv bateria.
+//     { 
+//         const uint8_t shape[] = {2, 1, 81, 9, 6}; // Defineste cele cinci coloane ale simbolului.
+//         return shape[column];                     // Intoarce coloana semnului de intrebare.
+//     } 
+//     default: // Trateaza spatiul si orice caracter nesuportat de fontul ASCII compact.
+//         return 0; // Deseneaza o coloana goala; nu interpreteaza secvente UTF-8 ca indici de tabel.
+//     } 
+// } 
 
 // Trimite comenzile de configurare pe I2C.
 bool Display::sendCommands(const uint8_t* commands, uint8_t length) // Defineste transportul comenzilor si parametrilor SSD1306.
