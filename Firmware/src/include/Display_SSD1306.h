@@ -69,9 +69,14 @@ class Display
         // METODA: setLuminozitate - Primeste direct contrastul 0..255 si trimite numai comanda SSD1306 de contrast, dupa verificarea initializarii. Nu sterge si nu redeseneaza textul; returneaza succesul comunicatiei.
         bool setLuminozitate(uint8_t contrast); // Trimite direct contrastul 0..255.
 
+        // METODA: luminozitateMinima - Apeleaza setLuminozitate cu valoarea numita CONTRAST_MINIM, adica 1, si returneaza rezultatul. Nu decide cand intra seiful in standby.
+        bool luminozitateMinima(); // Cere valoarea minima aleasa pentru proiect.
+        
         // METODA: luminozitateMedie - Apeleaza setLuminozitate cu valoarea CONTRAST_MEDIU, adica 128, si returneaza rezultatul. Nu citeste taste si nu modifica imaginea.
         bool luminozitateMedie(); // Cere valoarea medie aleasa pentru proiect.
 
+         // METODA: luminozitateMaxima - Apeleaza setLuminozitate cu valoarea CONTRAST_MAXIM, adica 255, si returneaza rezultatul. Nu numara apasarile pe #.
+        bool luminozitateMaxima(); // Cere valoarea maxima aleasa pentru proiect.
 
         // METODA: afiseaza - Verifica initializarea, selecteaza toate coloanele/paginile si trimite bufferul de 513 B: un octet de control plus 512 B de imagine. Returneaza succesul I2C si nu sterge imaginea dupa transmitere.
         bool afiseaza(); // Trimite imaginea din RAM; nu o sterge dupa transmitere.

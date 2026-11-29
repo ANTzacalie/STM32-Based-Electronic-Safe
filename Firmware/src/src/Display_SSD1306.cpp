@@ -243,12 +243,23 @@ bool Display::setLuminozitate(uint8_t contrast) // Primeste direct o valoare de 
     return transmite(comenzi, uint16_t(sizeof comenzi)); // Trimite schimbarea fara clear, redesenare sau modificarea Password-ului.
 } 
 
+// METODA: luminozitateMinima - Apeleaza setLuminozitate cu valoarea numita CONTRAST_MINIM, adica 1, si returneaza rezultatul. Nu decide cand intra seiful in standby.
+bool Display::luminozitateMinima() // O metoda mica pentru o singura treapta de contrast.
+{ // cererea treptei minime.
+    return setLuminozitate(CONTRAST_MINIM); // Foloseste valoarea numita in header.
+} 
+
 // METODA: luminozitateMedie - Apeleaza setLuminozitate cu valoarea CONTRAST_MEDIU, adica 128, si returneaza rezultatul. Nu citeste taste si nu modifica imaginea.
 bool Display::luminozitateMedie() // O metoda mica pentru treapta medie.
 { // cererea treptei medii.
     return setLuminozitate(CONTRAST_MEDIU); // Nu numara apasari pe # si nu decide standby-ul.
 } 
 
+// METODA: luminozitateMaxima - Apeleaza setLuminozitate cu valoarea CONTRAST_MAXIM, adica 255, si returneaza rezultatul. Nu numara apasarile pe #.
+bool Display::luminozitateMaxima() // O metoda mica pentru treapta maxima.
+{ // cererea treptei maxime.
+    return setLuminozitate(CONTRAST_MAXIM); // Trimite valoarea maxima fara schimbarea pixelilor.
+} 
 
 
 
