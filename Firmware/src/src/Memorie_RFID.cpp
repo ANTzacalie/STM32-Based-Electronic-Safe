@@ -26,7 +26,6 @@ uint8_t Memorie_RFID::paginaEsteGoala() const
         uint32_t adresa = this->ADRESA_FLASH + offset;
 
         /* 
-            
             *** Citim continutul Flash direct din memorie a pagini 128[ULTIMA-PAGINA] ***
 
            - reinterpret_cast transforma adresa numerica intrun pointer fara nicio conversia a valori, * ia valoarea 
@@ -59,11 +58,7 @@ uint8_t Memorie_RFID::stergePagina128()
     setEroare(RFID_MEM_ERR::NicioEroare);
     memoryError.halFlash_ErrorHandle(HAL_OK);
 
-    /*
-     - Verificam daca pagina este deja goala;
-     - Evitam un ciclu inutil de stergere Flash;
-    */
-    if (paginaEsteGoala())
+    if (paginaEsteGoala()) //Evitam un ciclu inutil de stergere Flash;
     {
         return 1;
     }
@@ -74,24 +69,18 @@ uint8_t Memorie_RFID::stergePagina128()
     // Structura de configurare a operatiei de stergere;
     FLASH_EraseInitTypeDef configurareStergere = {0};
 
-    // Selectam tipul operatiei de stergere;
-    // FLASH_TYPEERASE_PAGES permite stergerea individuala
-    // a uneia sau a mai multor pagini, fara Mass Erase;
+    // FLASH_TYPEERASE_PAGES permite stergerea individuala a uneia sau a mai multor pagini;
     configurareStergere.TypeErase = FLASH_TYPEERASE_PAGES;
 
-    // Selectam primul banc al memoriei Flash;
     // STM32F103CBT6 dispune de un singur banc Flash;
     // Acest parametru este relevant in special pentru Mass Erase;
     configurareStergere.Banks = FLASH_BANK_1;
 
     // Specificam adresa de inceput a paginii care va fi stearsa;
-    // 0x0801FC00 reprezinta pagina 128 (index 127),
-    // rezervata exclusiv pentru stocarea datelor RFID;
+    // 0x0801FC00 reprezinta pagina 128 (index 127);
     configurareStergere.PageAddress = adresaPagina;
 
-    // Specificam numarul de pagini consecutive care vor fi sterse,
-    // incepand de la adresa definita prin PageAddress;
-    // O pagina are dimensiunea de 1024 octeti;
+    // Specificam numarul de pagini consecutive care vor fi sterse, incepand de la adresa definita prin PageAddress;
     // Valoarea 1 asigura stergerea unei singure pagini;
     configurareStergere.NbPages = 1;
 
@@ -138,10 +127,7 @@ uint8_t Memorie_RFID::stergePagina128()
         return 0;
     }
 
-    /*
-     - Verificam fizic continutul intregii pagini;
-     - Functia returneaza 1 daca toti octetii sunt 0xFF;
-    */
+    // verificam daca pagina a fost stearsa cu succes;
     if (!paginaEsteGoala())
     {
         setEroare(RFID_MEM_ERR::VerificareStergereEsuata);
@@ -152,4 +138,141 @@ uint8_t Memorie_RFID::stergePagina128()
     setEroare(RFID_MEM_ERR::NicioEroare);
 
     return 1;
+}
+
+/*
+    - Scrie un buffer de octeti in pagina Flash RFID;
+
+    * Programarea se realizeaza in unitati de 16 biti;
+    * Pagina trebuie sa fie complet stearsa;
+    * Pentru lungimi impare completam ultimul octet cu 0xFF;
+    * Verificam continutul memoriei dupa programare;
+*/
+uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
+{
+    // Resetam erorile ramase de la operatiile anterioare;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+    memoryError.halFlash_ErrorHandle(HAL_OK);
+
+    // Verificam daca pointerul este valid;
+    if (date == nullptr)
+    {
+        setEroare(RFID_MEM_ERR::PointerInvalid);
+        return 0;
+    }
+
+     // Verificam daca exista date pentru programare;
+    if (lungime == 0)
+    {
+        setEroare(RFID_MEM_ERR::LungimeInvalida);
+        return 0;
+    }
+
+    // Verificam daca datele incap in pagina rezervata;
+    if (lungime > DIMENSIUNE_PAGINA)
+    {
+        setEroare(RFID_MEM_ERR::MemorieInsuficienta);
+        return 0;
+    }
+
+    // Verificam daca pagina este goala, altfel nu putem scrie datele corect;
+    if (!paginaEsteGoala())
+    {
+        // efectuam stergerea paginii pentru a putea scrie datele;
+        if (!stergePagina128())
+        {
+            setEroare(RFID_MEM_ERR::PaginaNegolita);
+            return 0; 
+        }
+    }
+
+    // Deblocam controlerul Flash;
+    HAL_StatusTypeDef status = HAL_FLASH_Unlock();
+
+    if (status != HAL_OK)
+    {
+        memoryError.halFlash_ErrorHandle(status, false);
+        setEroare(RFID_MEM_ERR::DeblocareEsuata);
+        return 0;
+    }
+
+     /*
+        -  Parcurgem bufferul din 2 in 2 octeti, 
+           deoarece memoria Flash se programeaza in unitati de 16 biti (half-word);
+     */
+    for (uint16_t i = 0; i < lungime; i += 2)
+    {
+        // Primul octet ocupa bitii 7:0;
+        uint16_t halfWord = static_cast<uint16_t>(date[i]);
+
+        // Verificam daca exista si al doilea octet;
+        if ((i + 1) < lungime)
+        {
+            // Al doilea octet ocupa bitii 15:8;
+            halfWord |= static_cast<uint16_t>(date[i + 1]) << 8;
+        }
+        else
+        {
+            /*
+              - Lungimea bufferului este impara;
+              - Completam bitii 15:8 cu 1,
+                pastrand starea stearsa a ultimului octet;
+            */
+            halfWord |= 0xFF00U;
+        }
+
+        // Calculam adresa Flash pentru halfword-ul curent;
+        uint32_t adresa = ADRESA_FLASH + i;
+
+        // Programam cei 16 biti in memoria Flash;
+        status = HAL_FLASH_Program(FLASH_TYPEPROGRAM_HALFWORD, adresa, halfWord);
+
+        // Verificam rezultatul programarii;
+        if (status != HAL_OK)
+        {
+            memoryError.halFlash_ErrorHandle(status);
+            setEroare(RFID_MEM_ERR::ScriereEsuata);
+
+            // Intrerupem programarea la prima eroare;
+            break;
+        }
+    }
+
+    
+    // Blocam controlerul indiferent daca programarea a reusit sau a esuat;
+    HAL_StatusTypeDef statusBlocare = HAL_FLASH_Lock();
+
+    if (statusBlocare != HAL_OK)
+    {
+        memoryError.halFlash_ErrorHandle(statusBlocare, false);
+        setEroare(RFID_MEM_ERR::BlocareEsuata);
+        return 0;
+    }
+
+    // Verificam daca programarea a esuat;
+    if (status != HAL_OK)
+    {
+        return 0;
+    }
+
+    //************************************************************************************//
+    // - Verificam fiecare octet programat, comparand memoria Flash cu bufferul original; //
+    //************************************************************************************//
+    for (uint16_t i = 0; i < lungime; i++)
+    {
+        uint8_t valoare = *reinterpret_cast<volatile const uint8_t*>(ADRESA_FLASH + i);
+
+        // Verificam daca octetul a fost scris corect;
+        if (valoare != date[i])
+        {
+            setEroare(RFID_MEM_ERR::VerificareScriereEsuata);
+            return 0;
+        }
+    }
+
+    // Programarea si verificarea au reusit;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
+
 }

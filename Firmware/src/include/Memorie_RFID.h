@@ -92,6 +92,13 @@ class Memorie_RFID
         // se foloseste de HAL_FLASHEx_Erase pentru a sterge pagina 128(daca luam de la 0, pag 127);
         uint8_t stergePagina128();
 
+        // Scrie un buffer de octeti in pagina Flash rezervata RFID;
+        // Pagina trebuie sa fie stearsa inainte de a scrie datele;
+        uint8_t scrieDate(const uint8_t* date, uint16_t lungime);
+
+        // Citeste un numar de octeti din pagina 128 rezervata pentru datele RFID;
+        uint8_t citesteDate(uint8_t* date, uint16_t lungime);
+
     private:
 
         // Gestionarea erorilor HAL Flash;

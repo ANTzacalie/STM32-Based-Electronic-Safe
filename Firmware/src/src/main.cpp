@@ -1,9 +1,10 @@
+#include "stm32f1xx_hal.h"
+#include <Safe.h>
 #include <Cititor_RFID.h>
 #include <Memorie_RFID.h>
-#include <Safe.h>
 #include <Display_SSD1306.h>
 
-#include "stm32f1xx_hal.h"
+
 /*
  - Handler pentru intreruperea SysTick.
  - HAL_IncTick() incrementeaza contorul HAL
