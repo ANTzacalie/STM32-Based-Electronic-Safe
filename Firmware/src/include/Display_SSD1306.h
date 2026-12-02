@@ -84,7 +84,8 @@ class Display
         // METODA: setPornit - Trimite comanda ON daca pornit=true sau OFF daca este false, dupa verificarea initializarii. Nu intrerupe alimentarea fizica si nu sterge bufferul imaginii; returneaza succesul transferului.
         bool setPornit(bool pornit); // Aprinde/stinge panoul fara sa stearga imaginea salvata in buffer.
 
-
+        // METODA: afiseazaMesaj - Primeste patru texte, sterge bufferul din RAM, le deseneaza pe cele patru randuri si abia apoi trimite imaginea. Nu trimite un ecran gol intre mesaje si returneaza rezultatul afisarii.
+        bool afiseazaMesaj(const char* rand1, const char* rand2, const char* rand3, const char* rand4); // Compune si afiseaza patru randuri.
 
 
 

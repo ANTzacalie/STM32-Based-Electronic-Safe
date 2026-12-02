@@ -281,6 +281,19 @@ bool Display::setPornit(bool pornit) // Controleaza doar afisarea panoului, nu a
     return transmite(comenzi, uint16_t(sizeof comenzi)); // Trimite numai comanda, fara sa schimbe imaginea din RAM.
 } 
 
+// METODA: afiseazaMesaj - Primeste patru texte, sterge bufferul din RAM, le deseneaza pe cele patru randuri si abia apoi trimite imaginea. Nu trimite un ecran gol intre mesaje si returneaza rezultatul afisarii.
+bool Display::afiseazaMesaj(const char* rand1, const char* rand2, const char* rand3, const char* rand4) // Pregateste patru randuri, apoi face o singura actualizare.
+{ //  construirea unui ecran nou.
+    stergeBuffer(); // Curata doar imaginea din RAM; vechiul ecran fizic este inca vizibil in acest moment.
+    scrieText(0, 0, rand1); // Deseneaza primul rand.
+    scrieText(0, 8, rand2); // Deseneaza al doilea rand.
+    scrieText(0, 16, rand3); // Deseneaza al treilea rand.
+    scrieText(0, 24, rand4); // Deseneaza al patrulea rand.
+    return afiseaza(); // Abia acum trimite noua imagine; nu trimite un ecran gol intre mesaje.
+} 
+
+
+
 // METODA: initializarePini - Activeaza ceasurile GPIOB/AFIO, pastreaza I2C1 neremapat si configureaza PB6/PB7 ca alternate function open-drain prin HAL. 
 void Display::initializarePini() // Configureaza numai cei doi pini ai display-ului.
 { // configurarea GPIO prin HAL.
