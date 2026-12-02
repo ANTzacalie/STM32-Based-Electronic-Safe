@@ -502,278 +502,40 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
 }
 
 
+// METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
+bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o secunda, asa cum s-a cerut.
+{ // afisarea mesajului RFID.
+    bool succes = afiseazaMesaj(alegeText("CITIRE RFID", "READING RFID"), alegeText("ASTEPTATI CITIREA", "PLEASE WAIT"), "", ""); // Trimite mai intai imaginea, ca mesajul sa fie vizibil in timpul pauzei.
+    if (succes == false) // Nu asteapta inutil daca afisarea a esuat.
+    { // cazul transferului esuat.
+        return false; // Pastreaza eroarea de comunicatie.
+    } 
+    HAL_Delay(AFISARE_RFID_MS); // Asteapta 1000 ms; blocheaza main-loop, dar nu citeste si nu autorizeaza RFID.
+    return true; // Revine dupa o secunda; mesajul ramane pana cand apelantul cere alt ecran.
+} 
+
+// METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si afiseaza RFID acceptat sau neautorizat, apoi returneaza succesul afisarii. Rezultatul este decis de clasa lui Antonio, nu de aceasta metoda.
+bool Display::afiseazaRezultatRFID(bool acceptat) // Afiseaza varianta ceruta de parametrul primit; nu decide rezultatul operatiei.
+{ // alegerea simpla a mesajului.
+    if (acceptat == true) // Verifica numai valoarea primita de la apelant.
+    { // varianta adevarata a mesajului.
+        return afiseazaMesaj(alegeText("RFID CORECT", "RFID ACCEPTED"), "", "", ""); // Afiseaza aceasta varianta si iese din metoda.
+    } 
+    return afiseazaMesaj(alegeText("RFID NEAUTORIZAT", "UNAUTHORIZED RFID"), "", "", ""); // In celalalt caz afiseaza varianta alternativa.
+} 
+
+// METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
+bool Display::afiseazaEroareRFID() // Prezinta distinct o eroare tehnica de citire RFID.
+{ // metoda care afiseaza acest mesaj.
+    return afiseazaMesaj(alegeText("EROARE CITIRE RFID", "RFID READ ERROR"), alegeText("REAPROPIATI RFID", "PRESENT RFID AGAIN"), "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+}
+
+
+
+
+
+
+
 
 ///////////////////////////////////
 
-//metoda  - setBrightness: declarata in Display.h, la acelasi numar
-bool Display::setBrightness(uint8_t level) //Defineste transmiterea unei trepte
-{
-    if (level > 2) //Accepta numai 0=minim, 1=mediu si 2=maxim
-    {
-        lastError = EroareDisplay::LuminozitateInvalida; //Retine eroarea de nivel primit, fara comenzi fizice gresite
-        return false;                                    //Nu modifica display-ul pentru un nivel invalid
-    }
-   
-
-    if (!ready)       //Cere initializarea reusita inaintea modificarii contrastului
-    {
-        return false; //Pastreaza diagnosticul de initializare/comunicatie deja existent
-    }
-
-
-    const uint8_t levels[] = {0x01, 0x70, 0xFF};      //Defineste cele trei valori de contrast, fara reguli despre # sau standby
-    const uint8_t commands[] = {0x81, levels[level]}; //Pregateste comanda SSD1306 de contrast si valoarea selectata
-    
-
-    if (!sendCommands(commands, uint8_t(sizeof commands))) //Trimite schimbarea contrastului si verifica HAL
-    {
-        return false;           //Propaga esecul catre apelant, care va decide recuperarea
-    }
-
-    contrast = levels[level];  // Memoreaza valoarea trimisa efectiv: 0x01, 0x70 sau 0xFF.
-
-    lastError = EroareDisplay::NicioEroare; //Marcheaza comanda de contrast ca reusita
-    return true;                           //Confirma transmiterea treptei; nu afirma un anumit
-}
-
-//metoda  - clear: declarata in Display.h, la acelasi numar
-void Display::clear() //Defineste stergerea memoriei grafice locale
-{
-    for (uint16_t index = 0; index < sizeof buffer; ++index) //Viziteaza exact cei 512 octeti ai framebufferului
-    {
-        if (buffer[index] != 0)                         //Evita marcarea unei pagini daca octetul era deja gol
-        {
-            buffer[index] = 0;                          //Stinge cei opt pixeli reprezentati de acest octet
-            dirtyPages |= uint8_t(1U << (index / 128)); //Marcheaza pagina 0..3 care contine octetul modificat
-        }
-    }
-} //panoul fizic este actualizat abia prin update
-
- 
-
-
-// METODA - update: declarata in include/Display.h, la acelasi numar.
-bool Display::update() // Defineste transferul paginilor modificate catre OLED.
-{ 
-    if (!ready)                              // Refuza transmiterea inainte de initializare sau dupa un esec de comunicatie.
-    { 
-        return false;                        // Pastreaza diagnosticul anterior si cere apelantului sa trateze problema.
-    } 
-
-
-    for (uint8_t page = 0; page < 4; ++page)          // Parcurge cele patru pagini de cate opt linii ale panoului 128x32.
-    { 
-        const uint8_t pageMask = uint8_t(1U << page); // Construieste bitul care identifica pagina curenta in dirtyPages_.
-        if ((dirtyPages & pageMask) == 0)             // Verifica daca pagina nu a fost atinsa de desenare/stergere.
-        {
-            continue;                                 // Sare direct la pagina urmatoare, economisind trafic I2C.
-        }
-        
-        const uint8_t range[] = {0x21, 0, 127, 0x22, page, page}; // Selecteaza coloanele 0..127 si numai pagina curenta, prin comenzi SSD1306.
-        
-        if (!sendCommands(range, uint8_t(sizeof range))) // Configureaza fereastra de transfer si verifica succesul ei.
-        { 
-            return false; // Nu trimite date fara o fereastra de adresare confirmata de transferul HAL.
-        } 
-
-        uint8_t packet[17] = {}; // Rezerva doar 17 B suplimentari pe stack: prefix plus 16 B de pixeli.
-        packet[0] = 0x40; // Prefixul 0x40 indica date grafice SSD1306, nu comenzi.
-        
-        for (uint8_t offset = 0; offset < 128; offset = uint8_t(offset + 16)) // Parcurge pagina de 128 B in opt pachete de cate 16 B.
-        { 
-            memcpy(packet + 1, buffer + uint16_t(page) * 128 + offset, 16);   // Copiaza cei 16 B din pagina, dupa prefixul de control.
-            if (HAL_I2C_Master_Transmit(&i2c, address, packet, sizeof packet, 10) != HAL_OK) // Transmite sincron pachetul, cu timeout finit de 10 ms.
-            { 
-                ready = false;                                      // Marcheaza comunicatia ca esuata pana la reinitializare.
-                lastError = EroareDisplay::TransferPixeliEsuat;     // Retine esecul transmiterii pixelilor.
-                return false;                                       // Opreste transferurile ramase; nu pretinde ca pagina a fost afisata complet.
-            } 
-        } 
-        dirtyPages &= uint8_t(~pageMask);   // Sterge marcajul paginii numai dupa transmiterea ei completa cu succes.
-    } 
-
-    lastError = EroareDisplay::NicioEroare; // Marcheaza actualizarea reusita, inclusiv cazul fara pagini de transmis.
-    return true;                            // Confirma finalizarea actualizarii; nu exprima starea usii, PIN-ului sau alarmei.
-
-}
-
-// METODA 11 - getBuffer: declarata in include/Display.h, la acelasi numar.
-const uint8_t* Display::getBuffer() const // Defineste accesul la framebuffer pentru verificare vizuala si teste.
-{ 
-    return buffer; // Returneaza un pointer const: apelantul poate inspecta, dar nu modifica pixelii prin acest pointer.
-} 
-
-
-/*
-
-   $$$ PROBLEMA DE COMUNICATIE ATUNCI CAND SURSA DE TENSIUNE ESTE INCHISA SI REDESCHISA, ECRANUL NU SE MAI APRINDE;
-
-*/
-// METODA 12 - showMessage: declarata in include/Display.h, la acelasi numar.
-bool Display::showMessage(const char* title, const char* row2, const char* row3, const char* row4) // Defineste macheta comuna pentru patru randuri.
-{ // Deschide afisarea mesajului.
-    if (!ready) // Cere initializarea reusita inaintea construirii unui ecran de prezentat.
-    { // Deschide cazul OLED-ului indisponibil.
-        return false; // Raporteaza esecul fara promisiunea ca mesajul de eroare ar fi vizibil pe un OLED defect.
-    } // Inchide verificarea disponibilitatii.
-    clear(); // Sterge macheta precedenta din RAM, marcand paginile atinse.
-    drawText(0, 0, title); // Deseneaza titlul pe randul 1, la y=0.
-    drawText(0, 8, row2); // Deseneaza randul 2 la y=8; pointerul nul este ignorat in siguranta.
-    drawText(0, 16, row3); // Deseneaza randul 3 la y=16.
-    drawText(0, 24, row4); // Deseneaza randul 4 la y=24, fara margini care ar consuma o linie.
-    return update(); // Transmite macheta si returneaza rezultatul transportului OLED.
-} // Incheie showMessage.
-
-
-// METODA 13 - showHome: declarata in include/Display.h, la acelasi numar.
-bool Display::showHome(const char* status, const char* timeText, const char* dateText, bool batteryValid, uint8_t batteryPercent) // Defineste ecranul general din informatii deja pregatite de apelant.
-{ 
-    if (!ready)       // Verifica disponibilitatea software a OLED-ului.
-    { 
-        return false; // Lasa tratarea defectului la apelant, fara a confirma vreo stare a seifului.
-    } 
-    clear();          // Curata imaginea precedenta in RAM.
-    char title[19] = {};   // Rezerva maximum 18 caractere plus terminator, lasand loc pictogramei bateriei pe primul rand.
-    if (status != nullptr) // Verifica existenta textului de stare primit din exterior.
-    { 
-        snprintf(title, sizeof title, "%s", status); // Copiaza cel mult cat incape in titlu; textul mai lung este trunchiat sigur.
-    } 
-    drawText(0, 0, title);      // Deseneaza exact starea transmisa de logica viitoare, fara a o deduce din PIN/card.
-    drawBattery(batteryValid, batteryPercent); // Deseneaza bateria pe baza datelor modulului de alimentare.
-    drawText(0, 8, timeText);   // Afiseaza ora primita ca text; nu o calculeaza si nu o pastreaza ca RTC.
-    drawText(0, 16, dateText);  // Afiseaza data primita ca text, fara validare calendaristica.
-    drawText(0, 24, text("INTRODU COD / CARD", "ENTER PIN / USE CARD")); // Deseneaza instructiunea de acces in limba selectata.
-    return update();            // Transmite ecranul si raporteaza succesul afisarii.
-} 
-
-// METODA 14 - showPin: declarata in include/Display.h, la acelasi numar.
-bool Display::showPin(uint8_t digitCount, uint8_t attemptsLeft, bool cursorVisible) // Defineste macheta introducerii PIN-ului din trei valori primite.
-{ 
-    if (digitCount > 12 || attemptsLeft > 3) // Respinge valori imposibile pentru macheta convenita, fara sa implementeze regula autentificarii.
-    { 
-        lastError = EroareDisplay::DatePinInvalide; // Retine codul parametrilor vizuali PIN invalizi.
-        return false; // Pastreaza vechea imagine si nu acceseaza bufferul cu un indice invalid.
-    } 
-
-
-    if (!ready)       // Cere initializarea reusita a OLED-ului.
-    { 
-        return false; // Raporteaza esecul fara sa consume o incercare PIN.
-    } 
-
-
-    clear();          // Sterge imaginea anterioara in RAM.
-    drawText(0, 0, text("INTRODUCETI CODUL", "ENTER PIN")); // Deseneaza titlul introducerii PIN-ului.
-    drawMaskedPin(digitCount, cursorVisible); // Deseneaza numai lungimea si faza cursorului furnizate de apelant.
-    
-    char attempts[22] = {}; // Rezerva un rand de maximum 21 caractere plus terminator.
-    snprintf(attempts, sizeof attempts, "%s: %u", text("INCERCARI", "ATTEMPTS"), unsigned(attemptsLeft)); // Formateaza valoarea primita, fara decrementare sau resetare.
-    drawText(0, 16, attempts); // Afiseaza incercarile pe al treilea rand.
-    drawText(0, 24, text("*:STERGE #:LUMINA", "*:DELETE #:BRIGHT")); // Deseneaza doar etichetele tastelor; nu proceseaza apasarile lor.
-    
-    return update(); // Transmite macheta si returneaza rezultatul comunicatiei.
-} 
-
-
-// METODA 15 - showPinIncorrect: declarata in include/Display.h, la acelasi numar.
-bool Display::showPinIncorrect(uint8_t attemptsLeft) // Defineste mesajul PIN incorect cu incercari furnizate de logica viitoare.
-{ 
-    if (attemptsLeft > 3) // Respinge un numar care nu corespunde machetei cu maximum trei incercari.
-    { 
-        lastError = EroareDisplay::IncercariInvalide; // Memoreaza eroarea valorii de incercari primite pentru afisare.
-        return false; // Nu schimba imaginea si nu modifica vreun istoric de autentificare.
-    } 
-    char attempts[22] = {}; // Pregateste textul temporar al incercarilor, fara alocare dinamica.
-    snprintf(attempts, sizeof attempts, "%s: %u", text("INCERCARI", "ATTEMPTS"), unsigned(attemptsLeft)); // Construieste eticheta si valoarea exact asa cum au fost furnizate.
-    return showMessage(text("COD INCORECT", "WRONG PIN"), attempts, text("REINCERCATI", "TRY AGAIN"), ""); // Foloseste macheta comuna si propaga rezultatul transmisiei.
-} 
-
-// METODA 16 - showPinCorrect: declarata in include/Display.h, la acelasi numar.
-bool Display::showPinCorrect() // Defineste ecranul de succes al autentificarii, furnizat ca rezultat din exterior.
-{  
-    return showMessage(text("COD CORECT", "PIN ACCEPTED"), "", "", ""); // Afiseaza succesul primit; nu acorda ea insasi acces si nu controleaza servo.
-} 
-
-// METODA 17 - showPinMismatch: declarata in include/Display.h, la acelasi numar.
-bool Display::showPinMismatch() // Defineste eroarea vizuala a repetarii unui PIN nou.
-{ 
-    return showMessage(text("CODURILE DIFERA", "PIN DOES NOT MATCH"), text("REINCERCATI", "TRY AGAIN"), "", ""); // Prezinta un rezultat de comparare efectuat de logica viitoare, fara sa compare date secrete.
-} 
-
-// // METODA 18 - showCardReading: declarata in include/Display.h, la acelasi numar.
-// bool Display::showCardReading() // Defineste ecranul citirii cardului in curs.
-// { 
-//     return showMessage(text("CITIRE CARD RFID", "READING RFID CARD"), text("ASTEPTATI CITIREA", "PLEASE WAIT"), "", ""); // Afiseaza asteptarea, fara comenzi catre cititorul RFID.
-// } 
-
-// uint8_t Display::fontColumn(char character, uint8_t column) const // Defineste obtinerea desenului unei singure coloane de caracter.
-// { 
-//     if (column >= 5) // Protejeaza indicii celor cinci coloane disponibile.
-//     { 
-//         return 0; // Intoarce o coloana goala fara acces in afara tabelelor.
-//     } 
-
-//     if (character >= 'a' && character <= 'z') // Recunoaste literele mici ASCII.
-//     { 
-//         character = char(character - 'a' + 'A'); // Refoloseste fontul A..Z, fara un al doilea set de litere.
-//     } 
-
-//     if (character >= 'A' && character <= 'Z') // Selecteaza tabelul literelor pentru o majuscula valida.
-//     { 
-//         return letters[character - 'A'][column]; // Transforma ASCII in indice 0..25 si returneaza masca coloanei.
-//     } 
-
-//     if (character >= '0' && character <= '9') // Selecteaza tabelul cifrelor.
-//     { 
-//         return digits[character - '0'][column]; // Transforma ASCII in indice 0..9 si intoarce masca de pixeli.
-//     } 
-
-//     switch (character) // Alege semnele de punctuatie folosite de ecrane.
-//     { 
-        
-//     case '*': // Selecteaza asteriscul folosit la mascarea PIN-ului.
-//     { 
-//         const uint8_t shape[] = {20, 8, 62, 8, 20}; // Memoreaza cele cinci coloane ale asteriscului.
-//         return shape[column]; // Intoarce coloana ceruta, nu o cifra din PIN.
-//     } 
-//     case '_': // Selecteaza cursorul de introducere.
-//         return 64; // Aprinde bitul 6 pe fiecare coloana, formand linia de jos.
-//     case '-': // Selecteaza minusul sau marcajul unei valori necunoscute.
-//         return 8; // Aprinde bitul 3, formand linia de la mijloc.
-//     case ':': // Selecteaza separatorul dintre ore/minute sau eticheta/valoare.
-//         return column == 2 ? 36 : 0; // Aprinde doua puncte numai in coloana centrala.
-//     case '.': // Selecteaza punctul folosit in meniuri si mesaje.
-//         return column == 2 ? 64 : 0; // Aprinde un singur pixel de jos in coloana centrala.
-//     case '/': // Selecteaza separatorul datei sau al alternativelor din meniu.
-//         return uint8_t(64U >> column); // Deplaseaza cate un bit pentru a forma o diagonala.
-//     case '#': // Selecteaza simbolul tastei pentru contrast, folosit numai ca eticheta.
-//         return column % 2 ? 127 : 20; // Alterneaza coloanele pline si cele doua linii transversale.
-//     case '?': // Selecteaza marcajul unei informatii necunoscute, inclusiv bateria.
-//     { 
-//         const uint8_t shape[] = {2, 1, 81, 9, 6}; // Defineste cele cinci coloane ale simbolului.
-//         return shape[column];                     // Intoarce coloana semnului de intrebare.
-//     } 
-//     default: // Trateaza spatiul si orice caracter nesuportat de fontul ASCII compact.
-//         return 0; // Deseneaza o coloana goala; nu interpreteaza secvente UTF-8 ca indici de tabel.
-//     } 
-// } 
-
-// Trimite comenzile de configurare pe I2C.
-bool Display::sendCommands(const uint8_t* commands, uint8_t length) // Defineste transportul comenzilor si parametrilor SSD1306.
-{ 
-    if (commands == nullptr || length > 31) // Protejeaza pointerul sursa si capacitatea pachetului de 32 B.
-    { 
-        lastError = EroareDisplay::ComenziInvalide; // Memoreaza eroarea parametrilor pachetului de comenzi.
-        return false; // Nu efectueaza nicio transmisie pentru date invalide.
-    } 
-
-    uint8_t packet[32] = {}; // Rezerva pachetul pe stack; primul octet zero indica transmisie de comenzi.
-    memcpy(packet + 1, commands, length); // Copiaza comenzile dupa octetul de control 0x00.
-    if (HAL_I2C_Master_Transmit(&i2c, address, packet, uint16_t(length + 1), 10) != HAL_OK) // Transmite sincron cu timeout de 10 ms.
-    { 
-        ready = false; // Retrage confirmarea de functionare pana la o reinitializare ceruta de apelant.
-        lastError = EroareDisplay::TransferComenziEsuat; // Retine esecul transmiterii comenzilor.
-        return false; // Opreste operatia curenta la primul transfer esuat.
-    } 
-    return true; // Confirma doar transmiterea comenzilor, fara o autentificare sau decizie despre seif.
-} 

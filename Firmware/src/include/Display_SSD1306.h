@@ -20,14 +20,7 @@ enum class EroareDisplay : uint8_t //lista de erori cu valori pe un octet
                                 //Se poate intampla la initializare, la schimbarea contrastului sau la selectarea paginii de pixeli.
     TransferImagineEsuat,       // HAL nu a putut trimite imaginea de pixeli.
     
-    
-    ComenziInvalide,            //Comenzi gresite; Nu se trimite pachetul pentru ca sursa lipsest sau nu incape in tabloul rezervat comenzilor
-    LuminozitateInvalida,       //setBrightness a primit alta valoare decat 0=minim, 1=mediu sau 2=maxim
-    TransferPixeliEsuat,        //HAL nu a reusit sa trimita un pachet cu pixelii care trebuie afisati.
-    DatePinInvalide,            //showPin a primit mai mult de 12 cifre de desenat sau mai mult de 3 incercari de afisat.   
-    IncercariInvalide,          //showPinIncorrect a primit mai mult de 3 incercari ramase pentru mesajul de pe ecran.                         
-
-    
+                      
     ParametruInvalid // Un rand, o lungime Password sau o valoare de afisat nu este permisa.
 
 };
@@ -88,59 +81,19 @@ class Display
         bool afiseazaMesaj(const char* rand1, const char* rand2, const char* rand3, const char* rand4); // Compune si afiseaza patru randuri.
 
 
+        // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
+        bool afiseazaCitireRFID(); // Afiseaza asteptarea RFID si pastreaza mesajul cel putin o secunda.
+        
+        // METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si afiseaza RFID acceptat sau neautorizat, apoi returneaza succesul afisarii. Rezultatul este decis de clasa din cititor_RFID, nu de aceasta metoda.
+        bool afiseazaRezultatRFID(bool acceptat); // Prezinta rezultatul RFID primit de la card, fara autorizare proprie.
+       
+        // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
+        bool afiseazaEroareRFID(); // Prezinta eroarea de citire RFID, distincta de un rezultat neautorizat.
 
-
-
-
-
-        bool refreshPanel();  // Retrimite configuratia OLED si imaginea pastrata in memoria STM32.
-
-        //METODA  - isReady: definitia este in src/Display.cpp, la acelasi numar
-        bool isReady() const;  //returnare initializarea/ultimul transfer a reusit, fara o verificare electronica
 
         //METODA  - getLastError: definitia este in src/Display.cpp, la acelasi numar
         EroareDisplay getLastError() const;  //returnareza printr-o valoare eroarea din lista EroareDisplay, fara pointer sau text. un OLED defect nu poate avertiza singur
 
-        
-        
-        //METODA  - setBrightness: definitia este in src/Display.cpp, la acelasi numar
-        bool setBrightness(uint8_t level);   //primeste 0=minim, 1=mediu, 2=maxim. apelantul decide cand si de ce schimba nivelul
-
-        //METODA  - clear: definitia este in src/Display.cpp, la acelasi numar
-        void clear();    //sterge numai memoria de pixeli din RAM; 
-
-        //METODA - drawPixel: definitia este in src/Display.cpp, la acelasi numar
-        void drawPixel(int x, int y, bool on = true);   //aprinde/stinge un pixel valid din buffer; implicit on=true
-
-        //METODA - update: definitia este in src/Display.cpp, la acelasi numar
-        bool update();   //trimite paginile modificate catre OLED; false inseamna ca OLED-ul nu a raspuns sau a esuat transferul
-        
-        //METODA - drawText: definitia este in src/Display.cpp, la acelasi numar
-        void drawText(int x, int y, const char* value);  //deseneaza un text in bufferul local de pixeli; nu trimite inca un cadru separat
-
-        //METODA 11 - getBuffer: definitia este in src/Display.cpp, la acelasi numar
-        const uint8_t* getBuffer() const; // Permite citirea celor 512 B in teste, fara a permite modificarea prin pointerul returnat.
-
-        //METODA 12 - showMessage: definitia este in src/Display.cpp, la acelasi numar
-        bool showMessage(const char* title, const char* row2, const char* row3, const char* row4); // Macheta generica de patru randuri, fiecare limitat vizual la 21 caractere.
-
-        // METODA 13 - showHome: definitia este in src/Display.cpp, la acelasi numar.
-        bool showHome(const char* status, const char* timeText, const char* dateText, bool batteryValid, uint8_t batteryPercent); // Afiseaza starea si ora/data primite; nu le calculeaza si nu confirma usa.
-
-        // METODA 14 - showPin: definitia este in src/Display.cpp, la acelasi numar.
-        bool showPin(uint8_t digitCount, uint8_t attemptsLeft, bool cursorVisible); // Afiseaza numai numarul de asteriscuri, incercarile si faza cursorului primite din exterior.
-
-        // METODA 15 - showPinIncorrect: definitia este in src/Display.cpp, la acelasi numar.
-        bool showPinIncorrect(uint8_t attemptsLeft); // Afiseaza mesajul de cod gresit si valoarea primita, fara decrementarea vreunui contor.
-
-        // METODA 16 - showPinCorrect: definitia este in src/Display.cpp, la acelasi numar.
-        bool showPinCorrect(); // Afiseaza rezultatul AUTH corect deja confirmat, fara a comanda deblocarea.
-
-        // METODA 17 - showPinMismatch: definitia este in src/Display.cpp, la acelasi numar.
-        bool showPinMismatch(); // Afiseaza ca doua introduceri ale unui PIN nou difera, fara sa le primeasca sau compare.
-
-        // METODA 18 - showCardReading: definitia este in src/Display.cpp, la acelasi numar.
-        bool showCardReading(); // Afiseaza citirea RFID in curs, fara acces SPI sau autorizare card.
 
 
 
@@ -148,22 +101,12 @@ class Display
     private:
         I2C_HandleTypeDef i2c = {};                                     //Pregateste handle-ul de configurare cerut de HAL, cu toate campurile initial zero
         uint16_t adresaHAL = 0; // Adresa dispozitivului, in formatul cerut de HAL, stabilita la detectare.
-        uint16_t address = 0;                                           //Adresa OLED in format HAL; se stabileste dupa raspuns la 0x3C sau 0x3D pe 7 biti
+        
         bool initializat = false; // Inlocuieste numele ready; indica pregatirea comunicatiei, nu daca exista deja text pe ecran.
         bool limbaEngleza = false; // False inseamna texte in romana, true inseamna engleza.
         EroareDisplay ultimaEroare = EroareDisplay::Neinitializat; // Retine o valoare din lista de erori, fara pointer la text.
 
-
-
-       
-        uint8_t dirtyPages = 0;                                         //Ceii patru biti inferiori indica paginile de cate 8 linii care trebuie retransmise
-        uint8_t contrast = 0x01;                                        // Porneste la contrast minim si retine apoi ultima valoare trimisa cu succes.
-        bool ready = false;                                             //confirmare de comunicatie reusita, inclusiv dupa transmiterea secventei de configurare
-        EroareDisplay lastError = EroareDisplay::Neinitializat;         //ultima eroare de comunicatie sau de parametrii primiti de metodele de afisare
-        bool sendCommands(const uint8_t* commands, uint8_t length);     //trimite comenzi SSD1306 si returneaza succesul transferului (cel mult 31 de comenzi/parametrii SSD1306 cu prefixul de control 0x00)
-        
-        uint8_t buffer[512] = {};                                       //buffer local de pixeli, 128x32/8=512 octeti; un singur bit pentru fiecare pixel, initial toti pixelii sunt stinsi
-        uint8_t fontColumn(char character, uint8_t column) const;       // Returneaza bitii unei coloane de caracter; nu acceseaza hardware.
+        uint8_t buffer[513] = {}; // Un octet de control I2C si 512 octeti pentru imagine.
         
 
         // Adresele si comenzile au nume proprii, ca sa nu fie ascunse in functii.
@@ -219,6 +162,8 @@ class Display
         static const uint32_t TIMEOUT_I2C_MS = 100; // Limita de asteptare a unui transfer HAL, in milisecunde.
         static const uint32_t STABILIZARE_OLED_MS = 100; // Pauza de pornire pentru stabilizarea OLED-ului.
 
+        static const uint32_t AFISARE_RFID_MS = 1000; // O secunda pentru mesajul de citire RFID cerut.
+
         static const uint8_t litere[26][5]; // Font constant pentru majusculele A..Z.
         static const uint8_t cifre[10][5]; // Font constant pentru cifrele 0..9.
         static const uint8_t mastiPixeli[8]; // Valorile 1,2,4,...128, pentru cei opt biti ai unui octet.
@@ -245,7 +190,7 @@ class Display
         uint8_t coloanaCaracter(char caracter, uint8_t coloana) const; // Citeste cinci coloane de font, fara hardware.
 
         // METODA: deseneazaColoana - Primeste pozitia si un octet de font, verifica pe rand cei opt biti si apeleaza deseneazaPixel cu starea aprins/stins. Modifica o singura coloana in RAM, fara transmisie I2C.
-        void deseneazaColoana(int x, int y, uint8_t valoare); // Deseneaza cei sapte pixeli ai unei coloane de caracter.
+        void deseneazaColoana(int x, int y, uint8_t valoare); // Deseneaza cei opt pixeli ai unei coloane de caracter.
 
         // METODA: verificaInitializare - Returneaza false daca initializat este false sau true daca putem incerca o comanda de afisaj. Nu trimite pe I2C, nu reface initializarea si nu sterge bufferul ori imaginea vizibila.
         bool verificaInitializare(); // Verifica daca putem trimite; nu sterge si nu modifica imaginea.
@@ -253,14 +198,7 @@ class Display
         // METODA: alegeText - Primeste doua texte constante si returneaza adresa textului englezesc daca limbaEngleza=true, altfel a celui romanesc. Nu copiaza textul, nu aloca memorie si nu schimba limba.
         const char* alegeText(const char* romana, const char* engleza) const; // Alege o eticheta dupa limba, fara navigare sau stocare.
        
-        // METODA  - drawBattery: definitia este in src/Display.cpp, la acelasi numar.
-        void drawBattery(bool valid, uint8_t percent); // Deseneaza pictograma din datele primite; procent invalid inseamna semnul intrebarii.
-
-        // METODA  - drawMaskedPin: definitia este in src/Display.cpp, la acelasi numar.
-        void drawMaskedPin(uint8_t digitCount, bool cursorVisible); // Deseneaza asteriscuri si cursor din lungime, fara sa primeasca PIN-ul real.
         
-        const char* text(const char* romanian, const char* english) const; // Alege una dintre doua etichete constante dupa preferinta vizuala.
-
 
 };
 
