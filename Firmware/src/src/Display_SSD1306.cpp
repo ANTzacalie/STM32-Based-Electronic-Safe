@@ -491,6 +491,16 @@ void Display::deseneazaColoana(int x, int y, uint8_t valoare) // Deseneaza numai
 } 
 
 
+// METODA: alegeText - Primeste doua texte constante si returneaza adresa textului englezesc daca limbaEngleza=true, altfel a celui romanesc. Nu copiaza textul, nu aloca memorie si nu schimba limba.
+const char* Display::alegeText(const char* romana, const char* engleza) const // Alege una dintre doua etichete constante.
+{ // selectia limbii.
+    if (limbaEngleza == true) // Verifica preferinta vizuala.
+    { 
+        return engleza; // Intoarce textul englezesc primit.
+    }
+    return romana; // In celalalt caz intoarce textul romanesc.
+}
+
 
 
 ///////////////////////////////////

@@ -250,6 +250,8 @@ class Display
         // METODA: verificaInitializare - Returneaza false daca initializat este false sau true daca putem incerca o comanda de afisaj. Nu trimite pe I2C, nu reface initializarea si nu sterge bufferul ori imaginea vizibila.
         bool verificaInitializare(); // Verifica daca putem trimite; nu sterge si nu modifica imaginea.
        
+        // METODA: alegeText - Primeste doua texte constante si returneaza adresa textului englezesc daca limbaEngleza=true, altfel a celui romanesc. Nu copiaza textul, nu aloca memorie si nu schimba limba.
+        const char* alegeText(const char* romana, const char* engleza) const; // Alege o eticheta dupa limba, fara navigare sau stocare.
        
         // METODA  - drawBattery: definitia este in src/Display.cpp, la acelasi numar.
         void drawBattery(bool valid, uint8_t percent); // Deseneaza pictograma din datele primite; procent invalid inseamna semnul intrebarii.
