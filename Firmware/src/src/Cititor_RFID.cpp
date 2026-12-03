@@ -121,11 +121,11 @@ void Cititor_RFID::initializareSPI()
     // Transmitem si receptionam date pe 8 biti(1 byte);
     hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
 
-    // SPI Mode 0 -> CPOL = 0, CPHA = 0;
+    // SPI Mode 0 -> CPOL = 0, CPHA = 0, conform datashetului NXP pentru MFRC522, linia trebuie sa fie LOW si phase 1EDGE pentru modul 0;
     hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
     hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;
 
-    // Controlam manual NSS pron GPIO PA4;
+    // Controlam manual NSS(CHIP-SELECT) prin GPIO PA4;
     hspi1.Init.NSS = SPI_NSS_SOFT;
 
     // Frecventa SPI = PCLK2 / 16;
@@ -134,7 +134,7 @@ void Cititor_RFID::initializareSPI()
     // Transmitem mai intai bitul cel mai semnificativ MSB;
     hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
 
-    // Dezactivam protocolul TI;
+    // Dezactivam protocolul TI, folosim SPI clasic de la Motorola;
     hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
 
     // Nu folosim CRC hardware pentru transferul SPI, asa ca il dezactivam;

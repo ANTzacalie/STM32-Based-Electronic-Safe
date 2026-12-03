@@ -22,18 +22,16 @@ enum class BATT_ERR : uint8_t
     - [3.6V ; 3.75V] -> Typic 50%
     - [> 3.75V ; < 4.0V] -> 75%
     - [4.0V ; 4.2V] -> 100%
-
-
 */
 class Battery
 {
 
-public:
-     Battery();
+    public:
+        Battery();
 
-private:
+    private:
     
-protected:
+    protected:
 };
 
 #endif
