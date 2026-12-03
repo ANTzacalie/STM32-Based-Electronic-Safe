@@ -26,75 +26,39 @@ void MEMORIE_RFID_TEST(Memorie_RFID memorieRFID)
     __NOP();
 }
 
-int main(void)
-{
-    // Initializam infrastructura HAL.
-    HAL_Init();
-
-    Memorie_RFID memorieRFID;
-    Cititor_RFID cititor_mfrc522;
+int main(void) 
+{ 
+    HAL_Init(); 
     Display display_SSD1306; 
 
-    uint8_t atqa[2] = {}; // Retine raspunsul la detectarea RFID-ului.
-    uint8_t uid[5] = {}; // Retine datele UID de la primul nivel CL1.
-    uint8_t sak = 0; // Retine raspunsul de selectare.
-    uint8_t citit = 0; // Devine 1 daca UID-ul a fost citit.
-    uint8_t selectat = 0; // Devine 1 daca selectarea a reusit.
-
-    HAL_Delay(100); // Asteapta stabilizarea cititorului.
-    
-    if (display_SSD1306.begin() == false) // Verifica daca display-ul poate fi initializat.
-    { // cazul initializarii esuate.
-        while (true) // Opreste testul daca display-ul nu functioneaza.
+    if (display_SSD1306.begin() == false) 
+    { 
+        while (true) 
         { 
             HAL_Delay(1000); 
         } 
     } 
 
-    display_SSD1306.luminozitateMedie(); // Seteaza luminozitatea pentru test.
-        
-    while (true) // Repeta testul fara repornirea programului.
-    { // Incepe un test nou.
-        citit = 0; // Reseteaza rezultatul citirii precedente.
-        selectat = 0; // Reseteaza rezultatul selectarii precedente.
-        sak = 0; // Reseteaza raspunsul selectarii precedente.
-
-        display_SSD1306.afiseazaCitireRFID(); // Afiseaza mesajul de asteptare RFID.
-
-        while (cititor_mfrc522.detecteazaCard(atqa) == 0) // Asteapta detectarea unui RFID.
+    if (display_SSD1306.luminozitateMedie() == false) 
+    { 
+        while (true) 
         { 
-            HAL_Delay(100); 
+            HAL_Delay(1000); 
         } 
-
-        citit = cititor_mfrc522.citesteUID_CL1(uid); 
-
-        if (citit == 1) 
-        { 
-            selectat = cititor_mfrc522.selecteazaCard_CL1(uid, sak); 
-        } 
-
-        if (citit == 1 && selectat == 1) 
-        { 
-            display_SSD1306.afiseazaMesaj("TEST RFID", "UID CL1 CITIT", "SELECT CL1 OK", ""); 
-        } 
-        else 
-        { 
-            display_SSD1306.afiseazaEroareRFID(); 
-        } 
-
-        HAL_Delay(2000); 
-
-        if (cititor_mfrc522.resetareSesiuneRFID() == false) 
-        { 
-            display_SSD1306.afiseazaMesaj("EROARE RFID", "RESETARE SESIUNE", "REPORNITI TESTUL", ""); 
-            while (true)
-            { 
-                HAL_Delay(1000); 
-            } 
-        } 
-
-        MEMORIE_RFID_TEST(memorieRFID);
-        HAL_Delay(100);
     } 
 
-}
+    while (true) 
+    { 
+        display_SSD1306.afiseazaCitireRFID(); 
+        HAL_Delay(1000); 
+
+        display_SSD1306.afiseazaRezultatRFID(true); 
+        HAL_Delay(2000); 
+
+        display_SSD1306.afiseazaRezultatRFID(false); 
+        HAL_Delay(2000);
+
+        display_SSD1306.afiseazaEroareRFID(); 
+        HAL_Delay(2000);
+    } 
+} 
