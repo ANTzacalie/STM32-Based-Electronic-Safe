@@ -2,6 +2,7 @@ Teste Display
 
 
 
+
 Test 1 22.11.2026
 
 /////////////////////// DISPLAY OLED ///////////////////////
@@ -72,3 +73,43 @@ int main(void)
 DISPLAY_OLED_INIT();
  DISPLAY_OLED_SERVICE();    // Verifica daca a trecut o secunda si comunica cu OLED-ul.
 /////////////////////// DISPLAY OLED ///////////////////////
+
+
+Test 3 , 5 dec 2026
+
+int main(void) 
+{ 
+    HAL_Init(); 
+    Display display_SSD1306; 
+
+    if (display_SSD1306.begin() == false) 
+    { 
+        while (true) 
+        { 
+            HAL_Delay(1000); 
+        } 
+    } 
+
+    if (display_SSD1306.luminozitateMedie() == false) 
+    { 
+        while (true) 
+        { 
+            HAL_Delay(1000); 
+        } 
+    } 
+
+    while (true) 
+    { 
+        display_SSD1306.afiseazaCitireRFID(); 
+        HAL_Delay(1000); 
+
+        display_SSD1306.afiseazaRezultatRFID(true); 
+        HAL_Delay(2000); 
+
+        display_SSD1306.afiseazaRezultatRFID(false); 
+        HAL_Delay(2000);
+
+        display_SSD1306.afiseazaEroareRFID(); 
+        HAL_Delay(2000);
+    } 
+
