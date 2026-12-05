@@ -90,7 +90,7 @@ class Memorie_RFID
         uint8_t paginaEsteGoala() const; // membrii nu pot fi modificati, read only;
 
         // se foloseste de HAL_FLASHEx_Erase pentru a sterge pagina 128(daca luam de la 0, pag 127);
-        uint8_t stergePagina128();
+        uint8_t stergePaginaRez_RFID();
 
         // Scrie un buffer de octeti in pagina Flash rezervata RFID;
         // Pagina trebuie sa fie stearsa inainte de a scrie datele;

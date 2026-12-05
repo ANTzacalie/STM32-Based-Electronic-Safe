@@ -52,7 +52,7 @@ uint8_t Memorie_RFID::paginaEsteGoala() const
     return 1;
 }
 
-uint8_t Memorie_RFID::stergePagina128()
+uint8_t Memorie_RFID::stergePaginaRez_RFID()
 {
     // Resetam erorile ramase de la operatiile anterioare;
     setEroare(RFID_MEM_ERR::NicioEroare);
@@ -179,7 +179,7 @@ uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
     if (!paginaEsteGoala())
     {
         // efectuam stergerea paginii pentru a putea scrie datele;
-        if (!stergePagina128())
+        if (!stergePaginaRez_RFID())
         {
             setEroare(RFID_MEM_ERR::PaginaNegolita);
             return 0; 
@@ -275,4 +275,53 @@ uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
 
     return 1;
 
+}
+
+/*
+   - Citeste un buffer de octeti din pagina Flash RFID;
+ 
+   - Citirea nu necesita deblocarea controlerului Flash;
+ 
+   Returneaza:
+   * 1 - Citire efectuata cu succes;
+   * 0 - Parametri invalizi;
+ */
+uint8_t Memorie_RFID::citesteDate(uint8_t *date, uint16_t lungime)
+{
+
+    // Resetam erorile operatiilor anterioare;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+    memoryError.halFlash_ErrorHandle(HAL_OK);
+
+    // Verificam pointerul catre bufferul destinatie;
+    if (date == nullptr)
+    {
+        setEroare(RFID_MEM_ERR::PointerInvalid);
+        return 0;
+    }
+
+    // Verificam lungimea solicitata;
+    if (lungime == 0)
+    {
+        setEroare(RFID_MEM_ERR::LungimeInvalida);
+        return 0;
+    }
+
+    // Nu permitem citirea in afara paginii rezervate;
+    if (lungime > DIMENSIUNE_PAGINA)
+    {
+        setEroare(RFID_MEM_ERR::MemorieInsuficienta);
+        return 0;
+    }
+
+    // Citim fiecare octet din memoria Flash;
+    for (uint16_t i = 0; i < lungime; i++)
+    {
+        date[i] = *reinterpret_cast<volatile const uint8_t *>(ADRESA_FLASH + i);
+    }
+
+    // Citirea a fost efectuata;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
 }
