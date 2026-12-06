@@ -31,6 +31,7 @@ void MEMORIE_RFID_TEST(Memorie_RFID memorieRFID)
 int main(void) 
 { 
     HAL_Init();
+    
     Safe config_safe;
 
     Cititor_RFID cititor_mfrc522;

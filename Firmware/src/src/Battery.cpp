@@ -18,16 +18,16 @@ void Battery::handleErrors()
     switch (ultimaEroare)
     {
         case BATT_ERR::InitializareEsuata:
-            // TODO
+            // Reinitializare, eventula reset?;
             break;
         case BATT_ERR::CitireEsuata:
-            // TODO
+            // Recitire;
             break;
         case BATT_ERR::TensiuneAnormala:
-            // TODO
+            // Mesaj bucla pe ecran, pana la rezolvare;
             break;
         case BATT_ERR::TensiuneZero:
-            // TODO
+            // Mesaj one_time pe ecran;
             break;
 
         default:
@@ -94,7 +94,7 @@ bool Battery::setupADC()
     ADC_Channel.Rank = ADC_REGULAR_RANK_1;
 
     // fADC = 12Mhz => T_comp = (239.5 + 12.5)/12*10^6 = 21us;
-    // Timul maxim de esantionare, 239.5 cicluri de ceas ale ADC, adica o conversie la 21us;
+    // Timpul maxim de esantionare, 239.5 cicluri de ceas ale ADC, adica o conversie la 21us;
     ADC_Channel.SamplingTime = ADC_SAMPLETIME_239CYCLES_5;
 
     // aplicam config pe canal;
