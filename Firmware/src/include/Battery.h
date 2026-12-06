@@ -8,7 +8,7 @@ enum class BATT_ERR : uint8_t
     NicioEroare = 0,
     TensiuneAnormala, // mai mare de 4.2V sau mai mica de 2V;
     InitializareEsuata,
-    TensiuneZero // cand se citeste 0V, asta indica functionare cu alimentare directa;
+    TensiuneZero // cand se citeste 0V, asta indica functionare fara baterie;
 };
 
 /*
