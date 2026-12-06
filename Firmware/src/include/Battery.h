@@ -2,13 +2,15 @@
 #define BATTERY_H
 
 #include "stm32f1xx_hal.h"
+#include <Safe.h>
 
 enum class BATT_ERR : uint8_t
 {
     NicioEroare = 0,
     TensiuneAnormala, // mai mare de 4.2V sau mai mica de 2V;
     InitializareEsuata,
-    TensiuneZero // cand se citeste 0V, asta indica functionare fara baterie;
+    TensiuneZero, // cand se citeste 0V, asta indica functionare fara baterie;
+    CitireEsuata 
 };
 
 /*
@@ -24,12 +26,14 @@ enum class BATT_ERR : uint8_t
     - [3.6V ; 3.75V] -> Typic 50%
     - [> 3.75V ; < 4.0V] -> 75%
     - [4.0V ; 4.2V] -> 100%
+
+    ADC are precizie maxima de 12biti;
 */
 class Battery
 {
 
     public:
-        Battery();
+        Battery(Safe seif);
 
         uint8_t procentBaterie()
         {
@@ -47,15 +51,17 @@ class Battery
 
     private:
 
+        ADC_HandleTypeDef handle_adc1 = {};
+
         void initializarePin();
-        void setupADC();
+        bool setupADC();
 
         bool citesteTensiuneBatt();
 
         void handleErrors();
 
-        uint8_t VAL_RAW;
-        uint8_t VAL_TENSIUNE;
+        uint16_t VAL_RAW;
+        float VAL_TENSIUNE;
         uint8_t PROCENT_BATT;
 
         BATT_ERR ultimaEroare = BATT_ERR::NicioEroare;
