@@ -181,7 +181,6 @@ uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
         // efectuam stergerea paginii pentru a putea scrie datele;
         if (!stergePaginaRez_RFID())
         {
-            setEroare(RFID_MEM_ERR::PaginaNegolita);
             return 0; 
         }
     }

@@ -5,8 +5,10 @@
 
 enum class BATT_ERR : uint8_t
 {
-
-   
+    NicioEroare = 0,
+    TensiuneAnormala, // mai mare de 4.2V sau mai mica de 2V;
+    InitializareEsuata,
+    TensiuneZero // cand se citeste 0V, asta indica functionare cu alimentare directa;
 };
 
 /*
@@ -29,7 +31,35 @@ class Battery
     public:
         Battery();
 
+        uint8_t procentBaterie()
+        {
+            return PROCENT_BATT;
+        }
+
+        // Returneaza ultima eroare inregistrata
+        BATT_ERR getUltimaEroare() const
+        {
+            return ultimaEroare;
+        }
+
+        // Gestioneaza ultima eroare aparuta, returnand tipul erorii;
+        BATT_ERR handleEroare();
+
     private:
+
+        void initializarePin();
+        void setupADC();
+
+        bool citesteTensiuneBatt();
+
+        void handleErrors();
+
+        uint8_t VAL_RAW;
+        uint8_t VAL_TENSIUNE;
+        uint8_t PROCENT_BATT;
+
+        BATT_ERR ultimaEroare = BATT_ERR::NicioEroare;
+        void setEroare(BATT_ERR eroare);
     
     protected:
 };
