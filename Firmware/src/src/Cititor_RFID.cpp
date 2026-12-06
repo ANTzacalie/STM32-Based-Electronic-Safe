@@ -342,23 +342,40 @@ EroareRFID Cititor_RFID::handleEroare()
 
     switch (ultimaEroare)
     {
-    case EroareRFID::NicioEroare:
-        // Nu este necesara nicio actiune.
-        break;
+    
+        case EroareRFID::InitializareEsuata:
+            // Resetare MFRC522 si initializare din nou;
+            break;
 
-    case EroareRFID::EroareSPI:
-    case EroareRFID::Timeout:
-        // TODO: Recuperare comunicatie SPI.
-        break;
+        case EroareRFID::CardAbsent:
+            // Nu este o eroare, va reseta instanta de detectie card, adica toata autentificarea/introducerea
+            break;
+        
+        case EroareRFID::EroareCitire:
+            // Reluare operatiune;
+            break;
 
-    case EroareRFID::AutentificareEsuata:
-    case EroareRFID::CardNeautorizat:
-        // Accesul ramane blocat.
-        break;
+        case EroareRFID::EroareScriere:
+            // Reluare operatiune;
+            break;
+        
+        case EroareRFID::EroareFlash:
+            // Reincercare prin reset;
+            break;
 
-    default:
-        // TODO: Gestionarea celorlalte erori.
-        break;
+        case EroareRFID::EroareSPI:
+        case EroareRFID::Timeout:
+            // TODO: Recuperare comunicatie SPI.
+            break;
+
+        case EroareRFID::AutentificareEsuata:
+        case EroareRFID::CardNeautorizat:
+            // Accesul ramane blocat.
+            break;
+
+        default:
+            // default;
+            break;
     }
 
     return ultimaEroare;
