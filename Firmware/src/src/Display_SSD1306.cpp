@@ -553,7 +553,7 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
 // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
 bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o secunda, asa cum s-a cerut.
 { // afisarea mesajului RFID.
-    bool succes = afiseazaMesaj(alegeText("CITIRE RFID", "READING RFID"), alegeText("ASTEPTATI CITIREA", "PLEASE WAIT"), "", ""); // Trimite mai intai imaginea, ca mesajul sa fie vizibil in timpul pauzei.
+    bool succes = afiseazaMesaj(alegeText("CITIRE CARD RFID", "READING RFID CARD"), alegeText("ASTEPTATI CITIREA ACESTUIA...", "PLEASE WAIT FOR CARD READING..."), "", ""); // Trimite mai intai imaginea, ca mesajul sa fie vizibil in timpul pauzei.
     if (succes == false) // Nu asteapta inutil daca afisarea a esuat.
     { // cazul transferului esuat.
         return false; // Pastreaza eroarea de comunicatie.
@@ -567,15 +567,15 @@ bool Display::afiseazaRezultatRFID(bool acceptat) // Afiseaza varianta ceruta de
 { // alegerea simpla a mesajului.
     if (acceptat == true) // Verifica numai valoarea primita de la apelant.
     { // varianta adevarata a mesajului.
-        return afiseazaMesaj(alegeText("RFID CORECT", "RFID ACCEPTED"), "", "", ""); // Afiseaza aceasta varianta si iese din metoda.
+        return afiseazaMesaj(alegeText("CARD CORECT", "CARD ACCEPTED"), "", "", ""); // Afiseaza aceasta varianta si iese din metoda.
     } 
-    return afiseazaMesaj(alegeText("RFID NEAUTORIZAT", "UNAUTHORIZED RFID"), "", "", ""); // In celalalt caz afiseaza varianta alternativa.
+    return afiseazaMesaj(alegeText("CARD INCORECT sau citire esuata", "INVALID CARD OR READING FAILED"), alegeText("sau citire esuata", "OR READING FAILED"), alegeText("Reincercati", "TRY AGAIN"), ""); // In celalalt caz afiseaza varianta alternativa.
 } 
 
 // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
 bool Display::afiseazaEroareRFID() // Prezinta distinct o eroare tehnica de citire RFID.
 { // metoda care afiseaza acest mesaj.
-    return afiseazaMesaj(alegeText("EROARE CITIRE RFID", "RFID READ ERROR"), alegeText("REAPROPIATI RFID", "PRESENT RFID AGAIN"), "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+    return afiseazaMesaj(alegeText("EROARE CITIRE CARD", "CARD READ ERROR"), alegeText("REAPROPIATI CARD", "PRESENT CARD AGAIN"), "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
 }
 
 
