@@ -46,7 +46,7 @@ void Battery::initializarePin()
     GPIO_InitTypeDef GPIO_InitStruct = {};
 
     // Configutam GPIO_InitStruct cu setarile PA2 ca si intrare analogica;
-    GPIO_InitStruct.Pin = GPIO_PIN_2;
+    GPIO_InitStruct.Pin  = GPIO_PIN_2;
     GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;  // mod analog;
     GPIO_InitStruct.Pull = GPIO_NOPULL;         // dezactivam rezistentele interne;
 

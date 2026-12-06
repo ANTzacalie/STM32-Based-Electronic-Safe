@@ -30,12 +30,13 @@ void MEMORIE_RFID_TEST(Memorie_RFID memorieRFID)
 
 int main(void) 
 { 
-    HAL_Init(); 
+    HAL_Init();
+    Safe config_safe;
 
     Cititor_RFID cititor_mfrc522;
     Memorie_RFID mem_mfrc522;
-    Battery batt;
-    Safe config_safe;
+    Battery batt(config_safe);
+   
 
     while (true) 
     {

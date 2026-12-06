@@ -65,7 +65,7 @@ class Battery
         uint8_t PROCENT_BATT;
 
         BATT_ERR ultimaEroare = BATT_ERR::NicioEroare;
-        void setEroare(BATT_ERR eroare);
+        void setEroare(BATT_ERR eroare) { ultimaEroare = eroare; }
     
     protected:
 };
