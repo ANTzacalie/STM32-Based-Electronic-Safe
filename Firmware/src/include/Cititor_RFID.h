@@ -63,8 +63,8 @@ class Cititor_RFID {
           return ultimaEroare;
       }
 
-      // Gestioneaza ultima eroare aparuta, returnand tipul erorii;
-      EroareRFID handleEroare();
+      // Gestioneaza ultima eroare aparuta;
+      void handleEroare();
 
       // returneaza versiunea hardware a MFRC522 gasita, returneaza zero daca SPI esueaza;
       uint8_t citesteVersiune(); 

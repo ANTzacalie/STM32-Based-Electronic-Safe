@@ -46,23 +46,26 @@ class Battery
             return ultimaEroare;
         }
 
-        // Gestioneaza ultima eroare aparuta, returnand tipul erorii;
-        BATT_ERR handleEroare();
+        // se ocupa de erori;
+        void handleErrors();
+
+        // pentru test;
+        float get_tensiune() {
+            return VAL_TENSIUNE;
+        }
+
+        bool citesteTensiuneBatt();
 
     private:
 
         ADC_HandleTypeDef handle_adc1 = {};
-
         void initializarePin();
         bool setupADC();
 
-        bool citesteTensiuneBatt();
-
-        void handleErrors();
-
+        
         uint16_t VAL_RAW;
-        float VAL_TENSIUNE;
         uint8_t PROCENT_BATT;
+        float VAL_TENSIUNE;
 
         BATT_ERR ultimaEroare = BATT_ERR::NicioEroare;
         void setEroare(BATT_ERR eroare) { ultimaEroare = eroare; }

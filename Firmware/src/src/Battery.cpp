@@ -101,6 +101,7 @@ bool Battery::setupADC()
     if(HAL_ADC_ConfigChannel(&handle_adc1, &ADC_Channel) != HAL_OK)
     {
         setEroare(BATT_ERR::InitializareEsuata);
+        return false;
     }
 
     // Calibram ADC folosind HAL;
@@ -113,4 +114,40 @@ bool Battery::setupADC()
     setEroare(BATT_ERR::NicioEroare);
     return true;
 
+}
+
+bool Battery::citesteTensiuneBatt()
+{
+    // Pornim conversia ADC;
+    if (HAL_ADC_Start(&handle_adc1) != HAL_OK)
+    {
+        setEroare(BATT_ERR::CitireEsuata);
+        return false;
+    }
+
+    // Asteptam finalizarea conversiei, maximum 10 ms;
+    if (HAL_ADC_PollForConversion(&handle_adc1, 10) != HAL_OK)
+    {
+        HAL_ADC_Stop(&handle_adc1);
+
+        setEroare(BATT_ERR::CitireEsuata);
+        return false;
+    }
+
+    // Preluam valoarea RAW pe 12 biti;
+    VAL_RAW = HAL_ADC_GetValue(&handle_adc1);
+
+    // Oprim perifericul ADC;
+    if (HAL_ADC_Stop(&handle_adc1) != HAL_OK)
+    {
+        setEroare(BATT_ERR::CitireEsuata);
+        return false;
+    }
+
+    // Calculam tensiunea reala a bateriei;
+    VAL_TENSIUNE = (VAL_RAW * 3.3f / 4095.0f) * 2.0f;
+
+    setEroare(BATT_ERR::NicioEroare);
+
+    return true;
 }

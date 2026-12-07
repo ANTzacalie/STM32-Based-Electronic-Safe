@@ -337,7 +337,7 @@ void Cititor_RFID::setEroare(EroareRFID eroare)
 }
 
 // TODO
-EroareRFID Cititor_RFID::handleEroare()
+void Cititor_RFID::handleEroare()
 {
 
     switch (ultimaEroare)
@@ -377,8 +377,6 @@ EroareRFID Cititor_RFID::handleEroare()
             // default;
             break;
     }
-
-    return ultimaEroare;
 }
 
 /*
@@ -1462,3 +1460,4 @@ uint8_t Cititor_RFID::modificaKeyA(uint8_t sector, const uint8_t uid[4], const u
     return 1;
 
 }
+
