@@ -1,0 +1,15 @@
+documentatia componentelor in marime
+
+GroundStudio Magma Droplet:  53.4 x 17.9 mm
+
+RFID/NFC (RFID - RC522):     60 x 49 mm
+
+DISPLAY (OLED): 	     22,4 x 5,6 mm
+
+KEYPAD (Matrix):    	     69 x 51 mm
+
+SG90 9 g Micro Servo:	     23.1 x 12.2 x 31 mm
+
+buzzer:		             Ø12 x 7.5 mm
+
+LEDS:			     2 X 5 mm 
