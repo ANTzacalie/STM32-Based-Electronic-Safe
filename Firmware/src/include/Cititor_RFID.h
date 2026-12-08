@@ -32,7 +32,7 @@ enum class EroareRFID : uint8_t
  
   - Gestioneaza comunicarea cu modulul MFRC522
   si autentificarea cardurilor MIFARE Classic 1K.
-  #PROCEDURA DE IDENTIFICARE: REQA → ATQA → ANTICOLLISION → UID → SELECT;
+  #PROCEDURA DE IDENTIFICARE: REQA(card detection) → ATQA(raspunde reqa cu TypA activation info) → ANTICOLLISION → UID → SELECT;
 
   Ce trebuie sa faca in final:
   - Verifica daca un card este autorizat. 
