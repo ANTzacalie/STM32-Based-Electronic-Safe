@@ -35,7 +35,13 @@
                      - Testare ecran(doar fizica);
                      - Rezervare a doua pagini(pag.126&127) din memoria Flash a STM32F103CBT6/APM32F103CBT6 prin editare linker[linker_mem.ld];
                      - 
-        - Mario   -> Implementare clasa Display, initializare pini cat si perifericul I2C pentru SSD1306, testare display(confirmata prin afisare), 
+        - Mario   -> 
+                    - Implementare metode de baza in Display: constructor, begin (initializare I2C, detectare automata adresa OLED 0x3C/0x3D, configurare comenzi SSD1306), isReady, getLastError, setEnglish;
+                    - Adaugare functie ajutatoare sendCommands pentru trimiterea comenzilor SSD1306;
+                    - Implementare metode pentru managementul memoriei grafice: clear (stergere framebuffer), drawPixel (desenare/stergere pixel cu verificare limite), drawText (desenare sir de caractere cu font), update (transmitere eficienta I2C a paginilor modificate prin variabila dirtyPages);
+                    - Implementare setBrightness (setare contrast/luminozitate display);
+                    - Reorganizare si formatare comentarii in fisierele Display.h si Display.cpp;
+                    - Testare display(confirmata prin afisare); 
 
         -> Vlad & Alex -> NIMIC;
 
@@ -47,6 +53,7 @@
                     - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita condensator/divizor mai mic);
                     
         - Mario   ->
+                    - 
 
     [7 decembrie 2026]
     Saptamana 6:
