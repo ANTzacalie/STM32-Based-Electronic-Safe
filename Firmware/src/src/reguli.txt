@@ -5,21 +5,74 @@
        lucru va fi cu clase/struct, de exemplu: 
             - daca ai de facut ecranul, vei avea o clasa Ecran/Display cu initializarile necesare si functiile de control si handle necesare manipulari acestuia;
             - daca ai de facut partea de sunet(buzzer), faci o classa numita Buzzer cu initializarile si functiile necesare de comanda etc;
-            - loactia in proiect va fi mereu src/clasaA, src/src/ClasaB etc, fisierele de tip header vor fi puse in folderul src/include;
+            - locatia in proiect va fi mereu src/clasaA.cpp, src/src/ClasaB.cpp etc, fisierele de tip header vor fi puse in folderul src/include;
     3. Codul trebuie sa fie clar si nu incalcit;
     4. Nu modifica codul altuia fara sa il informezi prin commit(ex: Modificat clasa Ecran/Mario), e de preferat sa nu facem asta in stagiile initiale;
     5. Testarea codului sa face initial prin PlatformIo , in coltul dreapta sus sunt functiile de build/test/clean, ordinea recomandata este clean -> build/test;
     6. ! Respectati lista pinilor alocati pentru partea voastra, ii gasiti in fisierul periferice_registri_pini.txt !;
     7. Definitiile si denumirile sa fie cat mai clare, sa se inteleaga ce se face cu ele, chiar daca numele e lung, de preferat in limba engleza, dar puteti si in romana;
-    8. Fiecare componenta hardware are un datasheet, foarte important sa il citit!, deoarece pini fizici ai componentei vor necesita tensiuni specifice care microcontrollerul 
-       nu le poate da, acolo va fi necesar un tranzistor de comanda/alimentare separata!;
+    8. Fiecare componenta hardware are un datasheet, foarte important sa il citit!
     9. Simularea pe microcontroller se va face saptamanal la sfarsitul saptamani;
     10. Nu se acepta lucrul cu librarie arduino, doar daca este o librarie pentru STM32(HAL);
-    11. Se lucreaza in genral pe HAL si mai putin pe registre!;
 
-*** // STAGI DE EXECUTARE PROIECT // ***
+*** // STAGI EXECUTARE PROIECT // ***
 /*
-   1. Toate clasele trebuie sa aiba #include "stm32f1xx_hal.h";
+
+    [OCTOMBRIE 2026]
+        - Antonio -> Creare proiect pe github, diagrama principala, foldere, setare si configurare proiect in PlatformIo, adaugare datasheet, testare ST-Link V2, reguli, impartire periferice etc....;
+        - Mario   -> Diagrama logica ecran, diagram interfete(UI);
+
+        - Vlad & Alex -> NIMIC;
+
+    [1 noiembrie 2026]
+    Saptamana 1:
+        - Antonio -> 
+                     - Realizare ansamblu fizic pe breadboard, realizare montaj incarcator+ridicator pentru alimentarea circuitului;
+                     - Implementare clasele Cititor_RFID, Memorie_RFID, memory_handleError, (declarare doar) Safe; 
+                     - namespace MFRC522_Const;
+                     - Initializare pinilor cat si perifericul SPI pentru MFRC522;
+                     - Testare MFRC522 cu cartela MIFARE Classic 1K;
+                     - Testare ecran(doar fizica);
+                     - Rezervare a doua pagini(pag.126&127) din memoria Flash a STM32F103CBT6/APM32F103CBT6 prin editare linker[linker_mem.ld];
+                     - 
+        - Mario   -> Implementare clasa Display, initializare pini cat si perifericul I2C pentru SSD1306, testare display(confirmata prin afisare), 
+
+        -> Vlad & Alex -> NIMIC;
+
+    [30 noiembrie 2026]
+    Saptamana 5:
+        - Antonio -> 
+                    - Implementare clasa Battery; 
+                    - Initializare PA2 si perifericul ADC1;
+                    - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita condensator/divizor mai mic);
+                    
+        - Mario   ->
+
+    [7 decembrie 2026]
+    Saptamana 6:
+
+    [21 noiembrie 2026]
+    Saptamana 7:
+
+    [21 noiembrie 2026]
+    Saptamana 8:
+
+    [21 noiembrie 2026]
+    Saptamana 9:
+
+    [21 noiembrie 2026]
+    Saptamana 10:
+
+    [21 noiembrie 2026]
+    Saptamana 11:
+
+    [21 noiembrie 2026]
+    Saptamana 12:
+
+    [21 noiembrie 2026]
+    Saptamana 13:
+
+
 
 /*
 *** // STAGI DE EXECUTARE PROIECT // ***

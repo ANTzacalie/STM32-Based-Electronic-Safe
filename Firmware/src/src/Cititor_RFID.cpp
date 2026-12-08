@@ -165,14 +165,7 @@ bool Cititor_RFID::citireRegistru(uint8_t reg, uint8_t &val)
 
     */
     // Buffer pentru datele transmise;
-    uint8_t dateTrimise[2] = {
-
-        static_cast<uint8_t>(
-            SPI_ReadMask |
-            ((reg & SPI_AddressMask) << SPI_AddressShift)),
-        SPI_DummyByte
-
-    };
+    uint8_t dateTrimise[2] = {static_cast<uint8_t>(SPI_ReadMask | ((reg & SPI_AddressMask) << SPI_AddressShift)), SPI_DummyByte};
 
     // Buffer pentru datele receptionate;
     uint8_t datePrimite[2] = {0};
@@ -316,7 +309,7 @@ uint8_t Cititor_RFID::citesteVersiune()
 */
 uint8_t Cititor_RFID::stocareCard()
 {
-    // TODO: Initializare SPI si MFRC522.
+    //.......
 
     return 0;
 }
