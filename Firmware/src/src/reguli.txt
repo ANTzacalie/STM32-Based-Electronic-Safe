@@ -66,11 +66,16 @@
     [7 decembrie 2026]
     Saptamana 6:
 
+
+
     [15 decembrie 2026]
     Saptamana 7:
 
         - DEADLINE-Tastatura[Partea lui Vlad];
         -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
+
+        - DEADLINE-Ecran[Partea lui Mario];
+        -> Trebuie finalizat;
         
 
     [23 decembrie 2026]
