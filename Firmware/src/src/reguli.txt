@@ -53,7 +53,13 @@
                     - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita condensator/divizor mai mic);
                     
         - Mario   ->
-                    - 
+                    - Redenumire fisiere si refactorizare clasa Display_SSD1306;
+                    - Reajustare tabele de fonturi (litere mari, cifre) si functii de desenare caractere;
+                    - Implementare interfete grafice (UI): showHome, showPin, showPinIncorrect, showPinCorrect, showPinMismatch, showCardReading;
+                    - Refactorizare metoda begin() in sub-functii (initializarePini, initializareI2C, cautaOLED, configureazaOLED);
+                    - Implementare metoda transmite() (I2C) si setEroare;
+                    - Implementare afiseazaMesaj si sistem de selectare a limbii (romana/engleza)(deocamdata in romana);
+                    - Implementare control luminozitate (setLuminozitate, minima, medie, maxima);
 
     [7 decembrie 2026]
     Saptamana 6:
