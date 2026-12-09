@@ -55,12 +55,12 @@ void Battery::initializarePin()
 
 }
 
-// Configurarea respectă modul de inițializare al driverului STM32F1 HAL furnizat de STMicroelectronics;
+// Configurarea respectă modul de inițializare al driverului ADC al STM32F103 prin HAL furnizat de STMicroelectronics;
 // Tot in setup facem si calibrarea;
 bool Battery::setupADC()
 {
 
-    // Configurma presca;er pentru ceasul ADC;
+    // Configurma prescaler pentru ceasul ADC;
     // PCLK2 = 72Mhz / 6 = 12Mhz;
     __HAL_RCC_ADC_CONFIG(RCC_ADCPCLK2_DIV6);
 

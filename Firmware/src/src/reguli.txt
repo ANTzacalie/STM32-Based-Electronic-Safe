@@ -27,7 +27,7 @@
     [1 noiembrie 2026]
     Saptamana 1:
         - Antonio -> 
-                     - Realizare ansamblu fizic pe breadboard, realizare montaj incarcator+ridicator pentru alimentarea circuitului;
+                     - Realizare montaj fizic pe breadboard, realizare montaj incarcator+ridicator pentru alimentarea circuitului;
                      - Implementare clasele Cititor_RFID, Memorie_RFID, memory_handleError, (declarare doar) Safe; 
                      - namespace MFRC522_Const;
                      - Initializare pinilor cat si perifericul SPI pentru MFRC522;
@@ -50,7 +50,7 @@
         - Antonio-> - Testare scriere in memorie si citire;
                     - Implementare clasa Battery; 
                     - Initializare PA2 si perifericul ADC1;
-                    - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita condensator/divizor mai mic);
+                    - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita divizor mai mic);
                     
         - Mario  -> - Redenumire fisiere si refactorizare clasa Display_SSD1306;
                     - Reajustare tabele de fonturi (litere mari, cifre) si functii de desenare caractere;
@@ -66,7 +66,7 @@
     [7 decembrie 2026]
     Saptamana 6:
 
-
+        
 
     [15 decembrie 2026]
     Saptamana 7:
@@ -100,6 +100,8 @@
        {Antonio} - Testare&debuging logica led, buzzer si Servo;
        {TOTI} - Implementari, screirea logici principale de functionare, clasa Seif, intreruperi etc....;
        {Antonio} - Testare&debuging implementari a logici generale;
+
+       *** Daca cineva nu si-a terminat partea, va fi scoasa din proiect sau implementata simplificat de ceilalti; ***
 
     [16 ianuarie 2027]
     Saptamana 12:
