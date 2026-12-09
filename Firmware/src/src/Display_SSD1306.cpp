@@ -280,6 +280,18 @@ bool Display::afiseaza() // Trimite simplu tot cadrul, fara dirtyPages sau compa
     return transmite(buffer, OCTETI_TRANSMISIE); // Trimite prefixul si cei 512 B; NU sterge bufferul dupa transmitere.
 } 
 
+// METODA 13: modificaRand - Verifica randul 0..3, ii inlocuieste textul in RAM si trimite cadrul complet prin afiseaza. Continutul celorlalte trei randuri ramane la fel; returneaza false pentru rand invalid sau transfer esuat.
+bool Display::modificaRand(uint8_t rand, const char* text) // O metoda publica pentru schimbarea unei singure informatii vizibile.
+{ 
+    if (rand > ULTIMA_PAGINA) // Verifica limita inainte de modificarea imaginii.
+    { 
+        setEroare(EroareDisplay::ParametruInvalid); // Explica de ce apelul nu poate fi executat.
+        return false; // Nu trimite o imagine modificata gresit.
+    } 
+    scrieRand(rand, text); // Inlocuieste doar randul cerut din RAM; ceilalti trei raman.
+    return afiseaza(); // Trimite imaginea completa simplu, pastrand continutul celorlalte randuri.
+} 
+
 // METODA: setLuminozitate - Primeste direct contrastul 0..255 si trimite numai comanda SSD1306 de contrast, dupa verificarea initializarii. Nu sterge si nu redeseneaza textul; returneaza succesul comunicatiei.
 bool Display::setLuminozitate(uint8_t contrast) // Primeste direct o valoare de contrast 0..255, nu un indice de tablou.
 { // schimbarea contrastului.
@@ -550,24 +562,69 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
 }
 
 
-// METODA 20: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
+// METODA : afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
 bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie) // Compune ecranul principal din date primite.
-{ // Incepe construirea machetei.
-    stergeBuffer(); // Goleste doar imaginea locala inainte de a pregati alta.
+{ 
+    stergeBuffer(); 
     char titlu[19] = {}; // Lasa loc pentru 18 caractere si terminator, ca bateria sa incapa in dreapta.
     if (stare != nullptr) // Verifica existenta textului de stare.
-    { // Deschide pregatirea titlului.
+    { 
         snprintf(titlu, sizeof titlu, "%s", stare); // Copiaza titlul cu limita cunoscuta, fara depasirea tabloului.
-    } // Inchide pregatirea titlului.
+    } 
     scrieText(0, 0, titlu); // Afiseaza exact starea furnizata de logica viitoare.
     deseneazaBaterie(baterieValida, baterie); // Deseneaza procentul furnizat de alimentare sau ?.
-    scrieText(0, 8, ora); // Ora este text primit, nu un ceas calculat in aceasta clasa.
-    scrieText(0, 16, data); // Data este text primit, fara calendar sau RTC.
+    scrieText(0, 8, ora); // Ora 
+    scrieText(0, 16, data); // Data 
     scrieText(0, 24, "PASSWORD / RFID"); // Foloseste denumirile cerute pentru cele doua cai de acces.
-    return afiseaza(); // Trimite cadrul complet si il lasa pe ecran.
-} // Incheie afiseazaPrincipal.
+    return afiseaza(); 
+}
 
+// METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3 si vizibilitatea cursorului; construieste asteriscurile si afiseaza macheta Password. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
+bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma) // Afiseaza macheta Password fara sa valideze credentiale.
+{ 
+    if (lungime > 12 || incercari > 3) // Protejeaza tabloul de asteriscuri si contractul de afisare.
+    { 
+        setEroare(EroareDisplay::ParametruInvalid); // Retine eroarea de date vizuale, nu Password incorect.
+        return false; // Nu schimba imaginea veche.
+    } 
+    char masca[14] = {}; // Rezerva asteriscurile, cursorul si terminatorul zero.
+    char randIncercari[22] = {}; // Rezerva un rand de 21 de caractere plus terminator.
+    pregatestePassword(masca, lungime, cursor); // Construieste sirul mascat intr-o functie care face numai asta.
+    snprintf(randIncercari, sizeof randIncercari, "%s: %u", alegeText("INCERCARI", "ATTEMPTS"), unsigned(incercari)); // Formateaza valoarea primita, cu limita tabloului local.
+    return afiseazaMesaj(alegeText("Introducere parola:", "Password input:"), masca, randIncercari, alegeText("*:STERGE #:LUMINA", "*:DELETE #:BRIGHT")); // Prezinta datele fara citire taste, autentificare sau cronometru.
+} 
 
+// METODA: modificaPassword - Primeste lungimea 0..12 si faza cursorului, pregateste noua masca si inlocuieste numai randul al doilea prin modificaRand. Pastreaza titlul si instructiunile; nu adauga sau sterge cifre reale dintr-o parola.
+bool Display::modificaPassword(uint8_t lungime, bool cursor) // Inlocuieste numai linia cu asteriscuri, dupa un ecran Password deja cerut.
+{ 
+    if (lungime > 12) // Nu permite scrierea unui sir de peste 12 caractere mascate.
+    { 
+        setEroare(EroareDisplay::ParametruInvalid); // Memoreaza problema parametrului.
+        return false; // Pastreaza imaginea anterioara.
+    } 
+    char masca[14] = {}; // Pregateste un sir gol suficient pentru masca si cursor.
+    pregatestePassword(masca, lungime, cursor); // Creeaza noul desen al introducerii.
+    return modificaRand(1, masca); // Schimba randul al doilea, pastrand titlul si celelalte informatii.
+} 
+
+// METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3 si afiseaza mesajul Password incorect, numarul si invitatia de reincercare. Nu scade contorul; refuza valori invalide sau returneaza succesul afisarii.
+bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t lungime, bool cursor) // Deseneaza mesajul de Password gresit si numarul primit.
+{ 
+    if (incercari > 3) // Valoarea trebuie sa incapa in contractul de afisare cu maximum trei incercari.
+    { 
+        setEroare(EroareDisplay::ParametruInvalid); // Memoreaza eroarea parametrului, nu o noua greseala AUTH.
+        return false; // Pastreaza imaginea anterioara.
+    } 
+    char rand[22] = {}; // Pregateste un rand de text limitat la 21 caractere utile.
+    snprintf(rand, sizeof rand, "%s: %u", alegeText("Mai aveti", "You have"), unsigned(incercari), alegeText("INCERCARI", "ATTEMPTS")); // Construieste numarul fara sa il modifice.
+    return afiseazaMesaj(alegeText("COD INCORECT", "INCORRECT CODE"), rand, alegeText("REINCERCATI", "TRY AGAIN"), ""); // Afiseaza rezultatul deja decis de AUTH.
+} 
+
+// METODA: afiseazaPasswordCorect - Afiseaza mesajul ca Password-ul a fost acceptat deja de modulul AUTH si returneaza succesul afisarii. Nu verifica parola si nu comanda servo.
+bool Display::afiseazaPasswordCorect(bool alarma) // Prezinta succesul AUTH deja primit.
+{ 
+    return afiseazaMesaj(alegeText("COD CORECT", "CORRECT CODE"), "", "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+} 
 
 
 

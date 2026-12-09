@@ -74,14 +74,33 @@ class Display
         // METODA: afiseaza - Verifica initializarea, selecteaza toate coloanele/paginile si trimite bufferul de 513 B: un octet de control plus 512 B de imagine. Returneaza succesul I2C si nu sterge imaginea dupa transmitere.
         bool afiseaza(); // Trimite imaginea din RAM; nu o sterge dupa transmitere.
 
+        // METODA: modificaRand - Verifica randul 0..3, ii inlocuieste textul in RAM si trimite cadrul complet prin afiseaza. Continutul celorlalte trei randuri ramane la fel; returneaza false pentru rand invalid sau transfer esuat.
+        bool modificaRand(uint8_t rand, const char* text); // Inlocuieste un rand si trimite noua imagine, pastrand celelalte randuri.
+        
         // METODA: setPornit - Trimite comanda ON daca pornit=true sau OFF daca este false, dupa verificarea initializarii. Nu intrerupe alimentarea fizica si nu sterge bufferul imaginii; returneaza succesul transferului.
         bool setPornit(bool pornit); // Aprinde/stinge panoul fara sa stearga imaginea salvata in buffer.
 
         // METODA: afiseazaMesaj - Primeste patru texte, sterge bufferul din RAM, le deseneaza pe cele patru randuri si abia apoi trimite imaginea. Nu trimite un ecran gol intre mesaje si returneaza rezultatul afisarii.
         bool afiseazaMesaj(const char* rand1, const char* rand2, const char* rand3, const char* rand4); // Compune si afiseaza patru randuri.
 
+
         // METODA: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
         bool afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie); // Primeste datele de afisat; nu le calculeaza.
+
+        // METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3 si vizibilitatea cursorului; construieste asteriscurile si afiseaza macheta Password. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
+        bool afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma = false); // Arata asteriscurile si valorile primite, fara Password real.
+
+        // METODA: modificaPassword - Primeste lungimea 0..12 si faza cursorului, pregateste noua masca si inlocuieste numai randul al doilea prin modificaRand. Pastreaza titlul si instructiunile; nu adauga sau sterge cifre reale dintr-o parola.
+        
+        bool modificaPassword(uint8_t lungime, bool cursor); // Inlocuieste numai randul asteriscurilor, pastrand titlul si instructiunile.
+        // METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3 si afiseaza mesajul Password incorect, numarul si invitatia de reincercare. Nu scade contorul; refuza valori invalide sau returneaza succesul afisarii.
+        
+        bool afiseazaPasswordIncorect(uint8_t incercari, bool alarma = false, uint8_t lungime = 3, bool cursor = true); // Afiseaza incercarile primite, fara sa le scada.
+        
+        // METODA: afiseazaPasswordCorect - Afiseaza mesajul ca Password-ul a fost acceptat deja de modulul AUTH si returneaza succesul afisarii. Nu verifica parola si nu comanda servo.
+        bool afiseazaPasswordCorect(bool alarma = false); // Afiseaza un rezultat AUTH deja confirmat din exterior.
+
+
 
 
 
@@ -205,6 +224,9 @@ class Display
        
         // METODA: deseneazaBaterie - Deseneaza in RAM conturul, borna si umplerea bateriei din procentul primit 0..100. Pentru valida=false sau procent peste 100 pune ?; nu citeste ADC, nu calculeaza procentul real si nu transmite separat.
         void deseneazaBaterie(bool valida, uint8_t procent); // Deseneaza numai pictograma bateriei din datele primite.
+
+        // METODA: pregatestePassword - Completeaza tabloul primit cu lungime asteriscuri si adauga _ daca cursor=true si lungime este sub 12. Este apelata intern cu lungime validata si tablou initializat cu zero; nu primeste parola reala si nu transmite pe OLED.
+        void pregatestePassword(char* text, uint8_t lungime, bool cursor); // Pregateste numai asteriscurile si cursorul, fara Password real.
 
 };
 
