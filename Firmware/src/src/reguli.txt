@@ -81,30 +81,38 @@
     [23 decembrie 2026]
     Saptamana 8[incompleta]:
 
+        - Testare&debuging Keypad pe ansamblul fizic;
+
         - DEADLINE-Logica led, buzzer si Servo[Partea lui Alex];
         -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
 
 
     [24 decembrie 2026]
     Saptamana 9:
-
+        - VACANTA;
+        {Antonio}- Acord ziua de 28 decembrie pentru testare [Ecran, Keypad, Logica led, buzzer si Servo] daca exista modificari;
     [31 decembrie 2026]
     Saptamana 10:
+        - VACANTA;
 
     [8 ianuarie 2027]
     Saptamana 11:
+       {Antonio} - Testare&debuging logica led, buzzer si Servo;
+       {TOTI} - Implementari, screirea logici principale de functionare, clasa Seif, intreruperi etc....;
+       {Antonio} - Testare&debuging implementari a logici generale;
 
     [16 ianuarie 2027]
     Saptamana 12:
+        {TOTI}- Ultima zi de implementari si testari;
 
     [17 - 18 ianuarie 2027 -> FINALIZARE]
     Saptamana 13:
-        - Intocmire documentatiei, prezentare, revizuire cod, testari scurte;
-        - NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
+        {TOTI}- Intocmire documentatiei, prezentare, revizuire cod, testari scurte;
+        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
 
     [DATA DE 10-11 febroarie 2027 -> TESTARE FINALA SI REVIZUIRE]
-        - O testare finala a seifului, revizuire de parametrii si functionalitati, formularea finala a documentatiei si a prezentarii;
-        - NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
+        {Antonio, TOTI}- O testare finala a seifului, revizuire de parametrii si functionalitati, formularea finala a documentatiei si a prezentarii;
+        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
 
 /*
 *** // STAGI DE EXECUTARE PROIECT // ***
