@@ -82,10 +82,10 @@ struct DateCardRFID
     uint32_t crc32;
 };
 
-// verifica la timpul compilari ca DateCardRFID ocupa 36 de bytes, daca nu are 36 compilarea va esua!;
+// verifica la timpul compilari ca DateCardRFID ocupa 36 de bytes, daca nu are 36, compilarea va esua si va fi afisat un mesaj de eroare;
 static_assert(sizeof(DateCardRFID) == 36, "Dimensiune invalida DateCardRFID!");
 
-// 
+// verifica la timpul compilaro ca CRC32 
 static_assert(offsetof(DateCardRFID, crc32) == 32,  "Pozitie invalida CRC32!");
 
 /*

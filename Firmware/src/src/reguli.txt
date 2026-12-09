@@ -47,39 +47,52 @@
 
     [30 noiembrie 2026]
     Saptamana 5:
-        - Antonio -> 
+        - Antonio-> - Testare scriere in memorie si citire;
                     - Implementare clasa Battery; 
                     - Initializare PA2 si perifericul ADC1;
                     - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita condensator/divizor mai mic);
                     
-        - Mario   ->
-                    - 
+        - Mario  -> - 
+        
+        - Vlad & Alex -> NIMIC; 
 
     [7 decembrie 2026]
     Saptamana 6:
 
-    [21 noiembrie 2026]
+    [15 decembrie 2026]
     Saptamana 7:
 
-    [21 noiembrie 2026]
-    Saptamana 8:
+        - DEADLINE-Tastatura[Partea lui Vlad];
+        -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
+        
 
-    [21 noiembrie 2026]
+    [23 decembrie 2026]
+    Saptamana 8[incompleta]:
+
+        - DEADLINE-Logica led, buzzer si Servo[Partea lui Alex];
+        -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
+
+
+    [24 decembrie 2026]
     Saptamana 9:
 
-    [21 noiembrie 2026]
+    [31 decembrie 2026]
     Saptamana 10:
 
-    [21 noiembrie 2026]
+    [8 ianuarie 2027]
     Saptamana 11:
 
-    [21 noiembrie 2026]
+    [16 ianuarie 2027]
     Saptamana 12:
 
-    [21 noiembrie 2026]
+    [17 - 18 ianuarie 2027 -> FINALIZARE]
     Saptamana 13:
+        - Intocmire documentatiei, prezentare, revizuire cod, testari scurte;
+        - NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
 
-
+    [DATA DE 10-11 febroarie 2027 -> TESTARE FINALA SI REVIZUIRE]
+        - O testare finala a seifului, revizuire de parametrii si functionalitati, formularea finala a documentatiei si a prezentarii;
+        - NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
 
 /*
 *** // STAGI DE EXECUTARE PROIECT // ***
