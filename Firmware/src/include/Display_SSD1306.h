@@ -80,6 +80,11 @@ class Display
         // METODA: afiseazaMesaj - Primeste patru texte, sterge bufferul din RAM, le deseneaza pe cele patru randuri si abia apoi trimite imaginea. Nu trimite un ecran gol intre mesaje si returneaza rezultatul afisarii.
         bool afiseazaMesaj(const char* rand1, const char* rand2, const char* rand3, const char* rand4); // Compune si afiseaza patru randuri.
 
+        // METODA: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
+        bool afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie); // Primeste datele de afisat; nu le calculeaza.
+
+
+
 
         // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
         bool afiseazaCitireRFID(); // Afiseaza asteptarea RFID si pastreaza mesajul cel putin o secunda.
@@ -198,7 +203,8 @@ class Display
         // METODA: alegeText - Primeste doua texte constante si returneaza adresa textului englezesc daca limbaEngleza=true, altfel a celui romanesc. Nu copiaza textul, nu aloca memorie si nu schimba limba.
         const char* alegeText(const char* romana, const char* engleza) const; // Alege o eticheta dupa limba, fara navigare sau stocare.
        
-        
+        // METODA: deseneazaBaterie - Deseneaza in RAM conturul, borna si umplerea bateriei din procentul primit 0..100. Pentru valida=false sau procent peste 100 pune ?; nu citeste ADC, nu calculeaza procentul real si nu transmite separat.
+        void deseneazaBaterie(bool valida, uint8_t procent); // Deseneaza numai pictograma bateriei din datele primite.
 
 };
 

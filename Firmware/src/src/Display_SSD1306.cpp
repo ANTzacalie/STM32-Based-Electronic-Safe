@@ -550,6 +550,28 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
 }
 
 
+// METODA 20: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
+bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie) // Compune ecranul principal din date primite.
+{ // Incepe construirea machetei.
+    stergeBuffer(); // Goleste doar imaginea locala inainte de a pregati alta.
+    char titlu[19] = {}; // Lasa loc pentru 18 caractere si terminator, ca bateria sa incapa in dreapta.
+    if (stare != nullptr) // Verifica existenta textului de stare.
+    { // Deschide pregatirea titlului.
+        snprintf(titlu, sizeof titlu, "%s", stare); // Copiaza titlul cu limita cunoscuta, fara depasirea tabloului.
+    } // Inchide pregatirea titlului.
+    scrieText(0, 0, titlu); // Afiseaza exact starea furnizata de logica viitoare.
+    deseneazaBaterie(baterieValida, baterie); // Deseneaza procentul furnizat de alimentare sau ?.
+    scrieText(0, 8, ora); // Ora este text primit, nu un ceas calculat in aceasta clasa.
+    scrieText(0, 16, data); // Data este text primit, fara calendar sau RTC.
+    scrieText(0, 24, "PASSWORD / RFID"); // Foloseste denumirile cerute pentru cele doua cai de acces.
+    return afiseaza(); // Trimite cadrul complet si il lasa pe ecran.
+} // Incheie afiseazaPrincipal.
+
+
+
+
+
+
 // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
 bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o secunda, asa cum s-a cerut.
 { // afisarea mesajului RFID.
