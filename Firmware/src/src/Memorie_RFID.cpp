@@ -325,17 +325,3 @@ uint8_t Memorie_RFID::citesteDate(uint8_t *date, uint16_t lungime)
     return 1;
 }
 
-/*
-
-    - Organizarea datelor pentru operatiile RFID;
-
-    AVem la dispozitie 1024 octeti, din care vom folosi doar 36 octerit in urmatoarea structura:
-        - magic: Identifica existenta unei configuratii RFID;
-        - versiune: Versiune structura;
-        - rezervat: RESERVED
-        - uid: 
-        - keyA 
-        - credential 
-        - crc32 
-
-*/
