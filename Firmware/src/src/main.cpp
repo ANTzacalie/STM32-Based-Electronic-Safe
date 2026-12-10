@@ -4,6 +4,7 @@
 #include <Memorie_RFID.h>
 #include <Display_SSD1306.h>
 #include <Battery.h>
+#include <keypad.h>
 
 
 /*
