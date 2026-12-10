@@ -73,10 +73,8 @@ bool SystemClock_Config()
     return true;
 }
 
-void MEMORIE_RFID_TEST(Memorie_RFID memorieRFID)
+void MEMORIE_RFID_TEST(Memorie_RFID& memorieRFID)
 {
-
-    
     // Breakpoint;
     __NOP();
 }
@@ -94,6 +92,11 @@ void BATT_TEST(Battery& batt)
     __NOP();
 }
 
+/*
+    De testat procent baterie, miscare servo, aprindere leduri, beep/ton buzzer;
+    ;;;;;;
+
+*/
 
 
 int main(void) 
