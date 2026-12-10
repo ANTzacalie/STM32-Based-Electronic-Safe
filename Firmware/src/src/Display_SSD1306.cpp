@@ -706,6 +706,7 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
 
 
 
+
 // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
 bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o secunda, asa cum s-a cerut.
 { // afisarea mesajului RFID.
@@ -732,6 +733,115 @@ bool Display::afiseazaRezultatRFID(bool acceptat) // Afiseaza varianta ceruta de
 bool Display::afiseazaEroareRFID() // Prezinta distinct o eroare tehnica de citire RFID.
 { // metoda care afiseaza acest mesaj.
     return afiseazaMesaj(alegeText("EROARE CITIRE CARD", "CARD READ ERROR"), alegeText("REAPROPIATI CARD", "PRESENT CARD AGAIN"), "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+}
+
+
+
+
+
+// METODA: afiseazaSetari - Afiseaza meniul cu 1.Schimbare cod/card, 2.Limba, 3.Data/Ora si 4.Inapoi. Returneaza succesul afisarii; nu citeste optiunea apasata si nu deschide singura un submeniu.
+bool Display::afiseazaSetari() // Deseneaza meniul principal, fara procesarea tastelor.
+{ 
+    return afiseazaMesaj(
+        alegeText("SETARI", "SETTINGS"), 
+        alegeText("Schimbare codul/cardul", "Set code/card"), 
+        alegeText("2.LIMBA 3.DATA/ORA", "2.LANGUAGE 3.DATE/TIME"), 
+        alegeText("4.INAPOI", "4.BACK")); // Trimite numai textul si returneaza succesul comunicatiei.
+} 
+
+
+
+
+// METODA: afiseazaMeniuPasswordRFID - Afiseaza submeniul cu 1.Schimbare cod, 2.Schimbare card si 3.Inapoi, apoi returneaza succesul afisarii. Nu modifica parola, nu inroleaza RFID si nu interpreteaza tastele.
+bool Display::afiseazaMeniuPasswordRFID() // Deseneaza submeniul schimbarii credentialelor.
+{ 
+    return afiseazaMesaj(
+        alegeText("Codul/Cardul", "Code/Card"), 
+        alegeText("1.Schimbare cod", "1.Change code"),
+        alegeText("2.Schimbare card", "2.Change card"), 
+        alegeText("3.INAPOI", "3.BACK")); // Trimite numai textul si returneaza succesul comunicatiei.
+} 
+
+
+// METODA: afiseazaPasswordNou - Afiseaza introducerea sau repetarea unui cod de 12 cifre.
+bool Display::afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor)
+{
+    if (lungime > 12)
+    {
+        setEroare(EroareDisplay::ParametruInvalid);
+        return false;
+    }
+
+    char masca[13] = {};
+
+    for (uint8_t i = 0; i < 12; i++)
+    {
+       if (i < lungime)
+        {
+            masca[i] = '*';
+        }
+       else
+        {
+            masca[i] = 'x';
+        }
+    }
+
+    if (cursor && lungime < 12)
+    {
+        masca[lungime] = '_';
+    }
+
+    masca[12] = '\0';
+
+    if (repetare == false)
+    {
+        return afiseazaMesaj(
+            alegeText("INTRODUCERE COD", "ENTER CODE"),
+            alegeText("Cod format din 12", "12-digit code"),
+            masca,
+            ""
+        );
+    }
+
+    return afiseazaMesaj(
+        alegeText("INTRODUCERE COD", "ENTER CODE"),
+        alegeText("Introduceti codul", "Enter code to verify"),
+        masca,
+        ""
+    );
+}
+
+
+// METODA: afiseazaPasswordDiferit - Afiseaza mesajul pentru cod gresit.
+bool Display::afiseazaPasswordDiferit()
+{
+    return afiseazaMesaj(
+        alegeText("INTRODUCERE COD", "ENTER CODE"),
+        alegeText("Cod gresit,", "Wrong code,"),
+        alegeText("reincercati", "try again"),
+        ""
+    );
+}
+
+// METODA: afiseazaPasswordSalvat - Afiseaza confirmarea codului corect si salvat.
+bool Display::afiseazaPasswordSalvat(bool succes)
+{
+    if (succes == true)
+    {
+        return afiseazaMesaj(
+            alegeText("INTRODUCERE COD", "ENTER CODE"),
+            alegeText("Cod corect", "Correct code"),
+            alegeText("Cod salvat cu succes", "Code saved successfully"),
+            ""
+        );
+    }
+
+    return afiseazaMesaj( ////trebuie sa mai pun o interfata in care sa afisez eroarea de salvare cod in schema
+        alegeText("INTRODUCERE COD", "ENTER CODE"),
+        alegeText("Eroare salvare cod", "Code save error"),
+        "",
+        ""
+    );
 }
 
 

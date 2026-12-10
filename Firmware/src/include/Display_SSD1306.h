@@ -116,7 +116,7 @@ class Display
         // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
         bool afiseazaBlocare(uint16_t secunde, bool alarma); // Formateaza 0..300 s primite; nu numara timpul.
 
-
+        
 
 
         // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
@@ -127,6 +127,23 @@ class Display
        
         // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
         bool afiseazaEroareRFID(); // Prezinta eroarea de citire RFID, distincta de un rezultat neautorizat.
+
+
+        // METODA: afiseazaSetari - Afiseaza meniul cu 1.Schimbare cod/card, 2.Limba, 3.Data/Ora si 4.Inapoi. Returneaza succesul afisarii; nu citeste optiunea apasata si nu deschide singura un submeniu.
+        bool afiseazaSetari(); // Deseneaza meniul principal, fara navigare.
+
+        // METODA: afiseazaMeniuPasswordRFID - Afiseaza submeniul cu 1.Schimbare cod, 2.Schimbare card si 3.Inapoi, apoi returneaza succesul afisarii. Nu modifica parola, nu inroleaza RFID si nu interpreteaza tastele.
+        bool afiseazaMeniuPasswordRFID(); // Deseneaza optiunile de schimbare Password/RFID.
+
+        // METODA: afiseazaPasswordNou - Afiseaza introducerea sau repetarea unui cod de 12 cifre.
+        bool afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor); // Deseneaza introducerea sau repetarea Password-ului nou.
+
+        // METODA: afiseazaPasswordDiferit - Afiseaza nepotrivirea celor doua Password-uri si solicitarea de reincercare, apoi returneaza succesul afisarii. Comparatia a fost facuta de logica viitoare, nu aici.
+        bool afiseazaPasswordDiferit(); // Prezinta nepotrivirea decisa de alta clasa, fara sa compare Password-uri.
+        
+        // METODA: afiseazaPasswordSalvat - Primeste succes=true/false si afiseaza confirmarea salvarii Password-ului sau eroarea salvarii. Returneaza succesul afisarii, fara sa scrie sau sa verifice memoria Flash.
+        bool afiseazaPasswordSalvat(bool succes); // Prezinta rezultatul salvarii, fara scriere Flash.
+
 
 
         //METODA  - getLastError: definitia este in src/Display.cpp, la acelasi numar
