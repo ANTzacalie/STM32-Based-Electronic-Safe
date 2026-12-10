@@ -118,4 +118,5 @@ int main(void)
         BATT_TEST(batt);
         HAL_Delay(2000);
     } 
+    
 } 

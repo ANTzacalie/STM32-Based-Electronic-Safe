@@ -14,7 +14,7 @@ enum class BATT_ERR : uint8_t
 };
 
 /*
-    Se ocupa cu initializarea pinului setat ca ADC pentru citirea tensiuni divizolului dintre doua rezistente de 100kOhmi legate la baterie pentru a estima un procent;
+    Se ocupa cu initializarea pinului setat ca ADC pentru citirea tensiuni divizolului dintre doua rezistente de 10kOhmi legate la baterie pentru a estima un procent;
     | RDT_BATT          | Punct-Mijloc-RDT       | PA2 - pin 12   x    | GPIO input -> ADC                           |
 
     Procentele vor fi in functie de bateria cu lithiu Typ18650, min 3.2V, max 4.2V;

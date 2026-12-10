@@ -324,3 +324,4 @@ uint8_t Memorie_RFID::citesteDate(uint8_t *date, uint16_t lungime)
 
     return 1;
 }
+

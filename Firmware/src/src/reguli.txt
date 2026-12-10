@@ -5,21 +5,116 @@
        lucru va fi cu clase/struct, de exemplu: 
             - daca ai de facut ecranul, vei avea o clasa Ecran/Display cu initializarile necesare si functiile de control si handle necesare manipulari acestuia;
             - daca ai de facut partea de sunet(buzzer), faci o classa numita Buzzer cu initializarile si functiile necesare de comanda etc;
-            - loactia in proiect va fi mereu src/clasaA, src/src/ClasaB etc, fisierele de tip header vor fi puse in folderul src/include;
+            - locatia in proiect va fi mereu src/clasaA.cpp, src/src/ClasaB.cpp etc, fisierele de tip header vor fi puse in folderul src/include;
     3. Codul trebuie sa fie clar si nu incalcit;
     4. Nu modifica codul altuia fara sa il informezi prin commit(ex: Modificat clasa Ecran/Mario), e de preferat sa nu facem asta in stagiile initiale;
     5. Testarea codului sa face initial prin PlatformIo , in coltul dreapta sus sunt functiile de build/test/clean, ordinea recomandata este clean -> build/test;
     6. ! Respectati lista pinilor alocati pentru partea voastra, ii gasiti in fisierul periferice_registri_pini.txt !;
     7. Definitiile si denumirile sa fie cat mai clare, sa se inteleaga ce se face cu ele, chiar daca numele e lung, de preferat in limba engleza, dar puteti si in romana;
-    8. Fiecare componenta hardware are un datasheet, foarte important sa il citit!, deoarece pini fizici ai componentei vor necesita tensiuni specifice care microcontrollerul 
-       nu le poate da, acolo va fi necesar un tranzistor de comanda/alimentare separata!;
+    8. Fiecare componenta hardware are un datasheet, foarte important sa il citit!
     9. Simularea pe microcontroller se va face saptamanal la sfarsitul saptamani;
     10. Nu se acepta lucrul cu librarie arduino, doar daca este o librarie pentru STM32(HAL);
-    11. Se lucreaza in genral pe HAL si mai putin pe registre!;
 
-*** // STAGI DE EXECUTARE PROIECT // ***
+*** // STAGI EXECUTARE PROIECT // ***
 /*
-   1. Toate clasele trebuie sa aiba #include "stm32f1xx_hal.h";
+
+    [OCTOMBRIE 2026]
+        - Antonio -> Creare proiect pe github, diagrama principala, foldere, setare si configurare proiect in PlatformIo, adaugare datasheet, testare ST-Link V2, reguli, impartire periferice etc....;
+        - Mario   -> Diagrama logica ecran, diagram interfete(UI);
+
+        - Vlad & Alex -> NIMIC;
+
+    [1 noiembrie 2026]
+    Saptamana 1:
+        - Antonio -> 
+                     - Realizare montaj fizic pe breadboard, realizare montaj incarcator+ridicator pentru alimentarea circuitului;
+                     - Implementare clasele Cititor_RFID, Memorie_RFID, memory_handleError, (declarare doar) Safe; 
+                     - namespace MFRC522_Const;
+                     - Initializare pinilor cat si perifericul SPI pentru MFRC522;
+                     - Testare MFRC522 cu cartela MIFARE Classic 1K;
+                     - Testare ecran(doar fizica);
+                     - Rezervare a doua pagini(pag.126&127) din memoria Flash a STM32F103CBT6/APM32F103CBT6 prin editare linker[linker_mem.ld];
+                     - 
+        - Mario   -> 
+                    - Implementare metode de baza in Display: constructor, begin (initializare I2C, detectare automata adresa OLED 0x3C/0x3D, configurare comenzi SSD1306), isReady, getLastError, setEnglish;
+                    - Adaugare functie ajutatoare sendCommands pentru trimiterea comenzilor SSD1306;
+                    - Implementare metode pentru managementul memoriei grafice: clear (stergere framebuffer), drawPixel (desenare/stergere pixel cu verificare limite), drawText (desenare sir de caractere cu font), update (transmitere eficienta I2C a paginilor modificate prin variabila dirtyPages);
+                    - Implementare setBrightness (setare contrast/luminozitate display);
+                    - Reorganizare si formatare comentarii in fisierele Display.h si Display.cpp;
+                    - Testare display(confirmata prin afisare); 
+
+        -> Vlad & Alex -> NIMIC;
+
+    [30 noiembrie 2026]
+    Saptamana 5:
+        - Antonio-> - Testare scriere in memorie si citire;
+                    - Implementare clasa Battery; 
+                    - Initializare PA2 si perifericul ADC1;
+                    - testare(esuata, divizorul are o impedanta prea mare >= 50kOmi, necesita divizor mai mic);
+                    
+        - Mario  -> - Redenumire fisiere si refactorizare clasa Display_SSD1306;
+                    - Reajustare tabele de fonturi (litere mari, cifre) si functii de desenare caractere;
+                    - Implementare interfete grafice (UI): showHome, showPin, showPinIncorrect, showPinCorrect, showPinMismatch, showCardReading;
+                    - Refactorizare metoda begin() in sub-functii (initializarePini, initializareI2C, cautaOLED, configureazaOLED);
+                    - Implementare metoda transmite() (I2C) si setEroare;
+                    - Implementare afiseazaMesaj si sistem de selectare a limbii (romana/engleza)(deocamdata in romana);
+                    - Implementare control luminozitate (setLuminozitate, minima, medie, maxima);
+
+        
+        - Vlad & Alex -> NIMIC; 
+
+    [7 decembrie 2026]
+    Saptamana 6:
+
+        
+
+    [15 decembrie 2026]
+    Saptamana 7:
+
+        - DEADLINE-Tastatura[Partea lui Vlad];
+        -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
+
+        - DEADLINE-Ecran[Partea lui Mario];
+        -> Trebuie finalizat;
+        
+
+    [23 decembrie 2026]
+    Saptamana 8[incompleta]:
+
+        - Testare&debuging Keypad pe ansamblul fizic;
+
+        - DEADLINE-Logica led, buzzer si Servo[Partea lui Alex];
+        -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
+
+
+    [24 decembrie 2026]
+    Saptamana 9:
+        - VACANTA;
+        {Antonio}- Acord ziua de 28 decembrie pentru testare [Ecran, Keypad, Logica led, buzzer si Servo] daca exista modificari;
+    [31 decembrie 2026]
+    Saptamana 10:
+        - VACANTA;
+
+    [8 ianuarie 2027]
+    Saptamana 11:
+       {Antonio} - Testare&debuging logica led, buzzer si Servo;
+       {TOTI} - Implementari, screirea logici principale de functionare, clasa Seif, intreruperi etc....;
+       {Antonio} - Testare&debuging implementari a logici generale;
+
+       *** Daca cineva nu si-a terminat partea, va fi scoasa din proiect sau implementata simplificat de ceilalti; ***
+
+    [16 ianuarie 2027]
+    Saptamana 12:
+        {TOTI}- Ultima zi de implementari si testari;
+
+    [17 - 18 ianuarie 2027 -> FINALIZARE]
+    Saptamana 13:
+        {TOTI}- Intocmire documentatiei, prezentare, revizuire cod, testari scurte;
+        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
+
+    [DATA DE 10-11 febroarie 2027 -> TESTARE FINALA SI REVIZUIRE]
+        {Antonio, TOTI}- O testare finala a seifului, revizuire de parametrii si functionalitati, formularea finala a documentatiei si a prezentarii;
+        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
 
 /*
 *** // STAGI DE EXECUTARE PROIECT // ***

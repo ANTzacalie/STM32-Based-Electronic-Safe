@@ -46,6 +46,48 @@ enum class RFID_MEM_ERR : uint8_t {
 
 };
 
+////////////////////////////////////////////////////////
+// Identificatorul unei configuratii RFID;
+// In memoria little-endian formeaza caracterele "RFID";
+static constexpr uint32_t RFID_MAGIC = 0x44494652U;
+
+// Versiunea curenta a structurii de date;
+static constexpr uint8_t RFID_DATA_VERSION = 1U;
+
+// Dimensiunile datelor specifice MIFARE Classic;
+static constexpr uint8_t RFID_UID_SIZE = 4U;
+static constexpr uint8_t RFID_KEY_SIZE = 6U;
+static constexpr uint8_t RFID_CREDENTIAL_SIZE = 16U;
+/*
+ * Structura pentru memorarea persistenta a unui card RFID autorizat;
+
+ - Organizarea datelor pentru operatiile RFID;
+    Avem la dispozitie 1024 octeti, din care vom folosi doar 36 octerit in urmatoarea structura:
+        -[4byts]  magic: Identifica existenta unei configuratii RFID inregistrate in Flash;
+        -[1byts]  versiune: Versiune structura;
+        -[1byts]  rezervat: RESERVED;
+        -[4byts]  uid card autorizat;
+        -[6byts]  keyA: cheia sectorului 1 al cardului MIFARE 1K;
+        -[16byts] credential: datele de verificare memorate pe card;
+        -[4byts]  crc32: verifica integritatea datelor din Flash;
+*/
+struct DateCardRFID
+{
+    uint32_t magic;
+    uint8_t  versiune;
+    uint8_t  rezervat;
+    uint8_t  uid[RFID_UID_SIZE];
+    uint8_t  keyA[RFID_KEY_SIZE];
+    uint8_t  credential[RFID_CREDENTIAL_SIZE];
+    uint32_t crc32;
+};
+
+// verifica la timpul compilari ca DateCardRFID ocupa 36 de bytes, daca nu are 36, compilarea va esua si va fi afisat un mesaj de eroare;
+static_assert(sizeof(DateCardRFID) == 36, "Dimensiune invalida DateCardRFID!");
+
+// verifica la timpul compilaro ca CRC32 
+static_assert(offsetof(DateCardRFID, crc32) == 32,  "Pozitie invalida CRC32!");
+
 /*
     #Scrie si citeste din memorie informatiile necesare auth MIFARE Classic 1K;
     #Se ocupa de toate operatiile pe memoria R/W in legatura cu auth cu MFRC522;
