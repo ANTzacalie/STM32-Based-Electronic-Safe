@@ -101,6 +101,11 @@ class Display
         bool afiseazaPasswordCorect(bool alarma = false); // Afiseaza un rezultat AUTH deja confirmat din exterior.
 
 
+        // METODA: afiseazaDeblocare - Afiseaza ca deblocarea este in curs si se asteapta raspunsul CONTROL. Returneaza succesul afisarii, fara sa trimita PWM sau sa presupuna ca usa s-a deschis.
+        bool afiseazaDeblocare(); // Arata comanda servo in curs, fara a comanda motorul.
+        // METODA: afiseazaDeblocat - Afiseaza confirmarea comenzii servo si adauga indicatia *:SETARI numai daca indicatieSetari=true. Nu masoara fereastra de zece secunde sau pozitia usii; returneaza succesul afisarii.
+        bool afiseazaDeblocat(); // Arata confirmarea comenzii, nu o usa detectata prin senzor.
+
 
 
 

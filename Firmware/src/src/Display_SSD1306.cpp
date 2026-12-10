@@ -627,6 +627,25 @@ bool Display::afiseazaPasswordCorect(bool alarma) // Prezinta succesul AUTH deja
 } 
 
 
+// METODA: afiseazaDeblocare - Afiseaza ca deblocarea este in curs si se asteapta raspunsul CONTROL. Returneaza succesul afisarii, fara sa trimita PWM sau sa presupuna ca usa s-a deschis.
+bool Display::afiseazaDeblocare() // Prezinta comanda servo in curs, fara a o executa.
+{ 
+    return afiseazaMesaj(alegeText("Se deschide seiful...", "Safe is opening..."), "", "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+} 
+
+// METODA: afiseazaDeblocat - Afiseaza confirmarea deblocarii si indicatiile pentru utilizator.
+bool Display::afiseazaDeblocat()
+{
+    return afiseazaMesaj(
+        alegeText("SEIF DESCHIS", "SAFE OPENED"),
+        alegeText("[10sec]*->SETARI", "[10sec]*->SETTINGS"),
+        alegeText("Inchideti usa ptr blocare", "Close door to lock"),
+        ""
+    );
+}
+
+
+
 
 
 // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
