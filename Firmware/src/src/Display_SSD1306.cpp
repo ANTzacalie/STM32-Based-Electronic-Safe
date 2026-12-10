@@ -929,6 +929,60 @@ bool Display::afiseazaLimbaSchimbata()
 
 
 
+// METODA: afiseazaMeniuDataOra
+bool Display::afiseazaMeniuDataOra()
+{
+    return afiseazaMesaj(
+        alegeText("DATA SI ORA:", "DATE AND TIME:"),
+        alegeText("1.DATA", "1.DATE"),
+        alegeText("2.ORA", "2.TIME"),
+        alegeText("3.INAPOI", "3.BACK")
+    );
+}
+
+// METODA: afiseazaEditareData
+bool Display::afiseazaEditareData(const char* data)
+{
+    return afiseazaMesaj(
+        alegeText("DATA SI ORA:", "DATE AND TIME:"),
+        "",
+        alegeText("Data:", "Date:"),
+        data
+    );
+}
+
+// METODA: afiseazaEditareOra
+bool Display::afiseazaEditareOra(const char* ora)
+{
+    return afiseazaMesaj(
+        alegeText("DATA SI ORA:", "DATE AND TIME:"),
+        "",
+        alegeText("Ora:", "Time:"),
+        ora
+    );
+}
+
+// METODA: afiseazaDataOraSalvate
+bool Display::afiseazaDataOraSalvate(bool succes)
+{
+    if (succes == true)
+    {
+        return afiseazaMesaj(
+            alegeText("DATA SI ORA:", "DATE AND TIME:"),
+            alegeText("Data si ora au fost", "Date and time"),
+            alegeText("actualizate", "were updated"),
+            ""
+        );
+    }
+
+    return afiseazaMesaj(
+        alegeText("DATA SI ORA:", "DATE AND TIME:"),
+        alegeText("Eroare actualizare", "Update error"),
+        alegeText("data si ora", "date and time"),
+        ""
+    );
+}
+
 
 
 ///////////////////////////////////

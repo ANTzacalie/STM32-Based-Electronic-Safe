@@ -153,8 +153,22 @@ class Display
 
         // METODA: afiseazaMeniuLimba - Afiseaza optiunile 1.Romana, 2.English si 3.Inapoi si returneaza succesul afisarii. Nu alege limba dupa taste; alegerea se transmite separat prin setEnglish.
         bool afiseazaMeniuLimba(); // Deseneaza lista limbilor.
+        
         // METODA: afiseazaLimbaSchimbata - Afiseaza confirmarea in limba deja retinuta de setEnglish si returneaza succesul afisarii. Nu schimba singura preferinta si nu o salveaza dupa oprirea alimentarii.
         bool afiseazaLimbaSchimbata(); // Confirma vizual limba deja selectata prin setEnglish.
+
+       
+        // METODA: afiseazaMeniuDataOra - Afiseaza optiunile 1.Data, 2.Ora si 3.Inapoi, apoi returneaza succesul afisarii. Nu citeste taste si nu acceseaza RTC-ul.
+        bool afiseazaMeniuDataOra(); // Deseneaza meniul pentru data si ora.
+        
+        // METODA: afiseazaEditareData - Primeste data ca text si o afiseaza sub titlul de modificare data, apoi returneaza succesul afisarii. Nu valideaza zile/luni, nu editeaza cifre si nu salveaza valoarea.
+        bool afiseazaEditareData(const char* data); // Arata textul datei primit, fara calendar sau RTC.
+        
+        // METODA: afiseazaEditareOra - Primeste ora ca text, inclusiv eventualul cursor pregatit de apelant, si o afiseaza sub titlul de modificare ora. Returneaza succesul afisarii, fara sa numere secunde sau sa regleze RTC-ul.
+        bool afiseazaEditareOra(const char* ora); // Arata textul orei primit, fara sa avanseze secundele.
+        
+        // METODA: afiseazaDataOraSalvate - Primeste succes=true/false si afiseaza data/ora actualizate sau eroare de reglare. Returneaza succesul afisarii; setarea si salvarea valorilor sunt efectuate de alt modul.
+        bool afiseazaDataOraSalvate(bool succes); // Prezinta rezultatul reglarii efectuate de logica viitoare.
 
 
         // METODA: afiseazaEroareCitireRFID - Afiseaza eroarea de citire si solicita apropierea din nou a cardului.
@@ -171,7 +185,7 @@ class Display
 
 
     private:
-        I2C_HandleTypeDef i2c = {}; //Pregateste handle-ul de configurare cerut de HAL, cu toate campurile initial zero
+        I2C_HandleTypeDef i2c = {};                                     //Pregateste handle-ul de configurare cerut de HAL, cu toate campurile initial zero
         uint16_t adresaHAL = 0; // Adresa dispozitivului, in formatul cerut de HAL, stabilita la detectare.
         
         bool initializat = false; // Inlocuieste numele ready; indica pregatirea comunicatiei, nu daca exista deja text pe ecran.
