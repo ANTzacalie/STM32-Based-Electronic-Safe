@@ -112,6 +112,7 @@ int main(void)
     Battery batt(config_safe);
    
 
+    
     while (true) 
     {
         BATT_TEST(batt);
