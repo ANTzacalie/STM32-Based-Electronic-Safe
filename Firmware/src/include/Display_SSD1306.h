@@ -113,7 +113,8 @@ class Display
         // METODA: afiseazaIncuiat - Afiseaza ca executarea comenzii de incuiere a fost confirmata de CONTROL si returneaza succesul afisarii. Metoda nu verifica mecanic incuietoarea, deoarece nu exista senzor de usa.
         // bool afiseazaIncuiat(const char* ora = "23:43", const char* data = "06/11/2026"); // Arata confirmarea CONTROL pentru incuiere.
 
-
+        // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
+        bool afiseazaBlocare(uint16_t secunde, bool alarma); // Formateaza 0..300 s primite; nu numara timpul.
 
 
 

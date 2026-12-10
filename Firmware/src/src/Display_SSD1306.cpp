@@ -667,8 +667,41 @@ bool Display::afiseazaIncuiere(const char* ora , const char* data ) // Prezinta 
 // } 
 
 
+// METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
+bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
+{
+    if (secunde > 300)
+    {
+        setEroare(EroareDisplay::ParametruInvalid);
+        return false;
+    }
 
+    uint16_t minute = secunde / 60;
+    uint16_t restSecunde = secunde % 60;
 
+    char timp[20] = {};
+    snprintf(timp, sizeof timp, "%s%02u:%02u",
+             alegeText("Asteptati: ", "Wait: "),
+             unsigned(minute),
+             unsigned(restSecunde));
+
+    if (alarma == false)
+    {
+        return afiseazaMesaj(
+            alegeText("SEIF BLOCAT", "SAFE LOCKED"),
+            alegeText("Prea multe incercari", "Too many attempts"),
+            timp,
+            alegeText("Citire card", "Read card")
+        );
+    }
+
+    return afiseazaMesaj(
+        alegeText("AVERTIZARE SEIF BLOCAT", "WARNING SAFE LOCK"),
+        alegeText("ALARMA PORNITA", "ALARM ACTIVE"),
+        timp,
+        alegeText("Apropiati cardul", "Present card")
+    );
+}
 
 
 
