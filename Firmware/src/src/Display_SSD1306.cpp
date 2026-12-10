@@ -796,18 +796,18 @@ bool Display::afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor)
     if (repetare == false)
     {
         return afiseazaMesaj(
-            alegeText("INTRODUCERE COD", "ENTER CODE"),
+            alegeText("INTRODUCERE COD:", "ENTER CODE:"),
+            "",
             alegeText("Cod format din 12", "12-digit code"),
-            masca,
-            ""
+            masca  
         );
     }
 
     return afiseazaMesaj(
-        alegeText("INTRODUCERE COD", "ENTER CODE"),
+        alegeText("INTRODUCERE COD:", "ENTER CODE: "),
+        "",
         alegeText("Introduceti codul", "Enter code to verify"),
-        masca,
-        ""
+        masca
     );
 }
 
@@ -816,10 +816,10 @@ bool Display::afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor)
 bool Display::afiseazaPasswordDiferit()
 {
     return afiseazaMesaj(
-        alegeText("INTRODUCERE COD", "ENTER CODE"),
+        alegeText("INTRODUCERE COD:", "ENTER CODE:"),
+        "",
         alegeText("Cod gresit,", "Wrong code,"),
-        alegeText("reincercati", "try again"),
-        ""
+        alegeText("reincercati", "try again")
     );
 }
 
@@ -829,22 +829,78 @@ bool Display::afiseazaPasswordSalvat(bool succes)
     if (succes == true)
     {
         return afiseazaMesaj(
-            alegeText("INTRODUCERE COD", "ENTER CODE"),
+            alegeText("INTRODUCERE COD:", "ENTER CODE:"),
+            "",
             alegeText("Cod corect", "Correct code"),
-            alegeText("Cod salvat cu succes", "Code saved successfully"),
-            ""
+            alegeText("Cod salvat cu succes", "Code saved successfully")
         );
     }
 
     return afiseazaMesaj( ////trebuie sa mai pun o interfata in care sa afisez eroarea de salvare cod in schema
-        alegeText("INTRODUCERE COD", "ENTER CODE"),
-        alegeText("Eroare salvare cod", "Code save error"),
+        alegeText("INTRODUCERE COD:", "ENTER CODE:"),
         "",
+        alegeText("Eroare salvare cod", "Code save error"),
         ""
     );
 }
 
 
+
+
+// METODA: afiseazaMemorareRFID
+bool Display::afiseazaMemorareRFID(bool seSalveaza)
+{
+    if (seSalveaza == true)
+    {
+        return afiseazaMesaj(
+            alegeText("INTRODUCERE CARD:", "CARD ENROLLMENT:"),
+            "",
+            alegeText("Cardul se memoreaza", "Saving card"),
+            alegeText("Asteptati...", "Please wait...")
+        );
+    }
+
+    return afiseazaMesaj(
+        alegeText("INTRODUCERE CARD:", "CARD ENROLLMENT:"),
+        "",
+        alegeText("Apropiati cardul de", "Present card to"),
+        alegeText("cititorul RFID", "RFID reader")   
+    );
+}
+
+
+// METODA: afiseazaRFIDSalvat
+bool Display::afiseazaRFIDSalvat(bool succes)
+{
+    if (succes == true)
+    {
+        return afiseazaMesaj(
+            alegeText("INTRODUCERE CARD:", "CARD ENROLLMENT:"),
+            "",
+            alegeText("Cardul s-a memorat", "Card saved"),
+            alegeText("cu succes", "successfully")
+        );
+    }
+
+    return afiseazaMesaj(
+        alegeText("INTRODUCERE CARD:", "CARD ENROLLMENT:"),
+        "",
+        alegeText("Eroare memorare card", "Card save error"),
+        alegeText("Incercati din nou", "Try again")
+    );
+}
+
+
+// METODA: afiseazaEroareCitireRFID
+bool Display::afiseazaEroareCitireRFID()
+{
+    return afiseazaMesaj(
+        alegeText("INTRODUCERE CARD:", "CARD ENROLLMENT:"),
+        "",
+        alegeText("Eroare citire card", "Card reading error"),
+        alegeText("Apropiati din nou cardul", "Present card again")
+    );
+}
 
 
 

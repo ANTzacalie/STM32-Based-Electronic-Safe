@@ -144,6 +144,16 @@ class Display
         // METODA: afiseazaPasswordSalvat - Primeste succes=true/false si afiseaza confirmarea salvarii Password-ului sau eroarea salvarii. Returneaza succesul afisarii, fara sa scrie sau sa verifice memoria Flash.
         bool afiseazaPasswordSalvat(bool succes); // Prezinta rezultatul salvarii, fara scriere Flash.
 
+        // METODA: afiseazaMemorareRFID cere apropierea cardului sau afiseaza memorarea in curs. Nu controleaza cititorul RFID si nu salveaza cardul.
+        bool afiseazaMemorareRFID(bool seSalveaza);
+
+        // METODA: afiseazaRFIDSalvat - Afiseaza confirmarea memorarii reusite sau eroarea de memorare.
+        bool afiseazaRFIDSalvat(bool succes);
+
+        // METODA: afiseazaEroareCitireRFID - Afiseaza eroarea de citire si solicita apropierea din nou a cardului.
+        bool afiseazaEroareCitireRFID();
+
+
 
 
         //METODA  - getLastError: definitia este in src/Display.cpp, la acelasi numar
