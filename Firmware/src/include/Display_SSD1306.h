@@ -103,8 +103,16 @@ class Display
 
         // METODA: afiseazaDeblocare - Afiseaza ca deblocarea este in curs si se asteapta raspunsul CONTROL. Returneaza succesul afisarii, fara sa trimita PWM sau sa presupuna ca usa s-a deschis.
         bool afiseazaDeblocare(); // Arata comanda servo in curs, fara a comanda motorul.
+       
         // METODA: afiseazaDeblocat - Afiseaza confirmarea comenzii servo si adauga indicatia *:SETARI numai daca indicatieSetari=true. Nu masoara fereastra de zece secunde sau pozitia usii; returneaza succesul afisarii.
         bool afiseazaDeblocat(); // Arata confirmarea comenzii, nu o usa detectata prin senzor.
+
+        // METODA: afiseazaIncuiere - Afiseaza incuierea in curs si asteptarea raspunsului CONTROL, apoi returneaza succesul afisarii. Nu porneste motorul si nu decide cand trebuie incuiat seiful.
+        bool afiseazaIncuiere(const char* ora = "23:44", const char* data = "06/11/2026"); // Arata incuierea in curs, fara PWM.
+        
+        // METODA: afiseazaIncuiat - Afiseaza ca executarea comenzii de incuiere a fost confirmata de CONTROL si returneaza succesul afisarii. Metoda nu verifica mecanic incuietoarea, deoarece nu exista senzor de usa.
+        // bool afiseazaIncuiat(const char* ora = "23:43", const char* data = "06/11/2026"); // Arata confirmarea CONTROL pentru incuiere.
+
 
 
 

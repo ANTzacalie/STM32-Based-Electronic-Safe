@@ -562,22 +562,28 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
 }
 
 
-// METODA : afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
-bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie) // Compune ecranul principal din date primite.
-{ 
-    stergeBuffer(); 
-    char titlu[19] = {}; // Lasa loc pentru 18 caractere si terminator, ca bateria sa incapa in dreapta.
-    if (stare != nullptr) // Verifica existenta textului de stare.
-    { 
+
+
+// METODA: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite.
+bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie)
+{
+    stergeBuffer();
+
+    char titlu[19] = {};       // Lasa loc pentru 18 caractere si terminator, ca bateria sa incapa in dreapta.
+
+    if (stare != nullptr)      // Verifica existenta textului de stare.
+    {
         snprintf(titlu, sizeof titlu, "%s", stare); // Copiaza titlul cu limita cunoscuta, fara depasirea tabloului.
-    } 
+    }
+
     scrieText(0, 0, titlu); // Afiseaza exact starea furnizata de logica viitoare.
     deseneazaBaterie(baterieValida, baterie); // Deseneaza procentul furnizat de alimentare sau ?.
-    scrieText(0, 8, ora); // Ora 
-    scrieText(0, 16, data); // Data 
-    scrieText(0, 24, "PASSWORD / RFID"); // Foloseste denumirile cerute pentru cele doua cai de acces.
-    return afiseaza(); 
+    scrieText(0, 8, ora); // Ora este text primit, nu un ceas calculat in aceasta clasa.
+    scrieText(0, 16, data); // Data este text primit, fara calendar sau RTC.
+    scrieText(0, 24, alegeText("Codul/cardul pt. deschide", "Code/card to unlock")); // Alege textul in functie de limba folosind denumirile cerute pentru cele doua cai de acces.
+    return afiseaza();
 }
+
 
 // METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3 si vizibilitatea cursorului; construieste asteriscurile si afiseaza macheta Password. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
 bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma) // Afiseaza macheta Password fara sa valideze credentiale.
@@ -643,6 +649,25 @@ bool Display::afiseazaDeblocat()
         ""
     );
 }
+
+// METODA: afiseazaIncuiere - Afiseaza incuierea in curs si asteptarea raspunsului CONTROL, apoi returneaza succesul afisarii. Nu porneste motorul si nu decide cand trebuie incuiat seiful.
+bool Display::afiseazaIncuiere(const char* ora , const char* data ) // Prezinta comanda de incuiere in curs.
+{ 
+    return afiseazaMesaj(
+        alegeText("SE INCHIS...", "CLOSING..."), 
+        alegeText("Se blocheaza...", "Locking..."), 
+        ora, 
+        data); // Trimite numai textul si returneaza succesul comunicatiei.
+} 
+
+// METODA: afiseazaIncuiat - Afiseaza ca executarea comenzii de incuiere a fost confirmata de CONTROL si returneaza succesul afisarii. Metoda nu verifica mecanic incuietoarea, deoarece nu exista senzor de usa.
+// bool Display::afiseazaIncuiat(const char* ora , const char* data ) // Prezinta executarea comenzii de incuiere confirmata de CONTROL.
+// { 
+//     return afiseazaMesaj(alegeText("SEIF BLOCAT", "SAFE LOCKED"), "", "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+// } 
+
+
+
 
 
 
