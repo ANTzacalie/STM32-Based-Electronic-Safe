@@ -1,4 +1,4 @@
-#include <Buzzer.h>
+#include <buzzer.h>
 #include <GpioUtil.h>
 
 Buzzer::Buzzer(GPIO_TypeDef* port, uint16_t pin)

@@ -1,4 +1,4 @@
-#include <Servo.h>
+#include <servo.h>
 
 // Limitele impulsului in microsecunde (timerul numara in microsecunde).
 static const uint32_t SERVO_MIN_PULSE_US = 1000;
