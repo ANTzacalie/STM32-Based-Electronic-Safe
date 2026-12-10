@@ -110,8 +110,6 @@ class Display
         // METODA: afiseazaIncuiere - Afiseaza incuierea in curs si asteptarea raspunsului CONTROL, apoi returneaza succesul afisarii. Nu porneste motorul si nu decide cand trebuie incuiat seiful.
         bool afiseazaIncuiere(const char* ora = "23:44", const char* data = "06/11/2026"); // Arata incuierea in curs, fara PWM.
         
-        // METODA: afiseazaIncuiat - Afiseaza ca executarea comenzii de incuiere a fost confirmata de CONTROL si returneaza succesul afisarii. Metoda nu verifica mecanic incuietoarea, deoarece nu exista senzor de usa.
-        // bool afiseazaIncuiat(const char* ora = "23:43", const char* data = "06/11/2026"); // Arata confirmarea CONTROL pentru incuiere.
 
         // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
         bool afiseazaBlocare(uint16_t secunde, bool alarma); // Formateaza 0..300 s primite; nu numara timpul.
@@ -150,6 +148,10 @@ class Display
         // METODA: afiseazaRFIDSalvat - Afiseaza confirmarea memorarii reusite sau eroarea de memorare.
         bool afiseazaRFIDSalvat(bool succes);
 
+        // METODA: afiseazaEroareCitireRFID - Afiseaza eroarea de citire si solicita apropierea din nou a cardului.
+        bool afiseazaEroareCitireRFID();
+
+
 
         // METODA: afiseazaMeniuLimba - Afiseaza optiunile 1.Romana, 2.English si 3.Inapoi si returneaza succesul afisarii. Nu alege limba dupa taste; alegerea se transmite separat prin setEnglish.
         bool afiseazaMeniuLimba(); // Deseneaza lista limbilor.
@@ -171,8 +173,9 @@ class Display
         bool afiseazaDataOraSalvate(bool succes); // Prezinta rezultatul reglarii efectuate de logica viitoare.
 
 
-        // METODA: afiseazaEroareCitireRFID - Afiseaza eroarea de citire si solicita apropierea din nou a cardului.
-        bool afiseazaEroareCitireRFID();
+
+        // METODA: afiseazaEroare - Primeste textul unui detaliu si il afiseaza sub titlul Eroare sistem. Returneaza succesul afisarii; daca insusi OLED-ul nu comunica, mesajul nu poate fi garantat vizibil.
+        bool afiseazaEroare(const char* detaliu); // Afiseaza o eroare daca OLED-ul mai poate comunica.
 
 
 

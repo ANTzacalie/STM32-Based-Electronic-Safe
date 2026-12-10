@@ -601,8 +601,8 @@ bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, 
 } 
 
 // METODA: modificaPassword - Primeste lungimea 0..12 si faza cursorului, pregateste noua masca si inlocuieste numai randul al doilea prin modificaRand. Pastreaza titlul si instructiunile; nu adauga sau sterge cifre reale dintr-o parola.
-bool Display::modificaPassword(uint8_t lungime, bool cursor) // Inlocuieste numai linia cu asteriscuri, dupa un ecran Password deja cerut.
-{ 
+bool Display::modificaPassword(uint8_t lungime, bool cursor)
+{
     if (lungime > 12) // Nu permite scrierea unui sir de peste 12 caractere mascate.
     { 
         setEroare(EroareDisplay::ParametruInvalid); // Memoreaza problema parametrului.
@@ -613,6 +613,8 @@ bool Display::modificaPassword(uint8_t lungime, bool cursor) // Inlocuieste numa
     return modificaRand(1, masca); // Schimba randul al doilea, pastrand titlul si celelalte informatii.
 } 
 
+
+
 // METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3 si afiseaza mesajul Password incorect, numarul si invitatia de reincercare. Nu scade contorul; refuza valori invalide sau returneaza succesul afisarii.
 bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t lungime, bool cursor) // Deseneaza mesajul de Password gresit si numarul primit.
 { 
@@ -622,7 +624,7 @@ bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t l
         return false; // Pastreaza imaginea anterioara.
     } 
     char rand[22] = {}; // Pregateste un rand de text limitat la 21 caractere utile.
-    snprintf(rand, sizeof rand, "%s: %u", alegeText("Mai aveti", "You have"), unsigned(incercari), alegeText("INCERCARI", "ATTEMPTS")); // Construieste numarul fara sa il modifice.
+    snprintf(rand, sizeof rand, "%s %u %s", alegeText("Mai aveti", "You have"), unsigned(incercari), alegeText("INCERCARI", "ATTEMPTS")); // Construieste numarul fara sa il modifice.
     return afiseazaMesaj(alegeText("COD INCORECT", "INCORRECT CODE"), rand, alegeText("REINCERCATI", "TRY AGAIN"), ""); // Afiseaza rezultatul deja decis de AUTH.
 } 
 
@@ -660,11 +662,6 @@ bool Display::afiseazaIncuiere(const char* ora , const char* data ) // Prezinta 
         data); // Trimite numai textul si returneaza succesul comunicatiei.
 } 
 
-// METODA: afiseazaIncuiat - Afiseaza ca executarea comenzii de incuiere a fost confirmata de CONTROL si returneaza succesul afisarii. Metoda nu verifica mecanic incuietoarea, deoarece nu exista senzor de usa.
-// bool Display::afiseazaIncuiat(const char* ora , const char* data ) // Prezinta executarea comenzii de incuiere confirmata de CONTROL.
-// { 
-//     return afiseazaMesaj(alegeText("SEIF BLOCAT", "SAFE LOCKED"), "", "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
-// } 
 
 
 // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
@@ -983,6 +980,56 @@ bool Display::afiseazaDataOraSalvate(bool succes)
     );
 }
 
+// METODA: afiseazaEroare - Primeste textul unui detaliu si il afiseaza sub titlul Eroare sistem. Returneaza succesul afisarii; daca insusi OLED-ul nu comunica, mesajul nu poate fi garantat vizibil.
+bool Display::afiseazaEroare(const char* detaliu)
+{ 
+    return afiseazaMesaj(alegeText("EROARE SISTEM", "SYSTEM ERROR"), detaliu, "", ""); // Deseneaza textul pe randul al doilea si returneaza succesul afisarii.
+} 
+
+
+// METODA: pregatestePassword - Completeaza tabloul primit cu lungime asteriscuri si adauga _ daca cursor=true si lungime este sub 12. Este apelata intern cu lungime validata si tablou initializat cu zero; nu primeste parola reala si nu transmite pe OLED.
+void Display::pregatestePassword(char* text, uint8_t lungime, bool cursor)
+{ 
+    for (uint8_t index = 0; index < lungime; index++) // Scrie cate un asterisc pentru fiecare cifra raportata.
+    { 
+        text[index] = '*'; // Nu copiaza si nu cunoaste cifra reala a Password-ului.
+    } 
+    if (lungime < 12 && cursor == true) // Cursorul este permis numai daca mai exista o pozitie libera.
+    { 
+        text[lungime] = '_'; // Apelantul hotaraste daca aceasta faza a cursorului este vizibila.
+    } 
+} 
+
+
+// METODA: deseneazaBaterie - Deseneaza in RAM conturul, borna si umplerea bateriei din procentul primit 0..100. Pentru valida=false sau procent peste 100 pune ?; nu citeste ADC, nu calculeaza procentul real si nu transmite separat.
+void Display::deseneazaBaterie(bool valida, uint8_t procent)
+{ 
+    for (int x = 111; x <= 125; x++) // Parcurge latimea pictogramei.
+    { 
+        deseneazaPixel(x, 0); // Marginea de sus.
+        deseneazaPixel(x, 6); // Marginea de jos.
+    } 
+    for (int y = 0; y <= 6; y++) // Parcurge inaltimea pictogramei.
+    { 
+        deseneazaPixel(111, y); // Marginea stanga.
+        deseneazaPixel(125, y); // Marginea dreapta.
+    } 
+    deseneazaPixel(126, 2); // Primul pixel al bornei.
+    deseneazaPixel(126, 3); // Centrul bornei.
+    deseneazaPixel(126, 4); // Completeaza borna.
+    if (valida == false || procent > 100) // Nu foloseste un procent necunoscut sau invalid.
+    { 
+        scrieText(115, 0, "?"); // Arata ca nivelul bateriei nu este cunoscut.
+        return; // Nu inventeaza o incarcare si nu umple interiorul.
+    } 
+    int latimeUmplere = procent * 11 / 100; // Transforma procentul primit in 0..11 coloane de umplere.
+    for (int x = 113; x < 113 + latimeUmplere; x++) // Parcurge numai interiorul care trebuie aprins.
+    { 
+        deseneazaPixel(x, 2); // Pixelul interior de sus.
+        deseneazaPixel(x, 3); // Pixelul interior central.
+        deseneazaPixel(x, 4); // Pixelul interior de jos.
+    } 
+} 
 
 
 ///////////////////////////////////
