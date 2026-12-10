@@ -66,26 +66,22 @@
     [7 decembrie 2026]
     Saptamana 6:
 
-        
+        - Antonio -> Test ADC1 pentru citirea bateriei reusit, ramane de facut procentul....;
+        - Mario -> adaugare interfete setari, interfete introducere parola etc...;
+        - Vlad  -> a incarcat logica keypad-ului;
+        - Alex  -> a incarcat logica buzzer, servo si leduri;
+        - Ramane de testat;
 
     [15 decembrie 2026]
     Saptamana 7:
 
-        - DEADLINE-Tastatura[Partea lui Vlad];
-        -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
-
-        - DEADLINE-Ecran[Partea lui Mario];
-        -> Trebuie finalizat;
+        - Testare;
         
 
     [23 decembrie 2026]
     Saptamana 8[incompleta]:
 
-        - Testare&debuging Keypad pe ansamblul fizic;
-
-        - DEADLINE-Logica led, buzzer si Servo[Partea lui Alex];
-        -> Daca nimic nu va fi incarcat in aceasta saptamana, nu voi mai testa fizic, urmatorul DEADLINE* va fi in ianuarie doar pt IMPLEMENTARE!;
-
+        - Testare;
 
     [24 decembrie 2026]
     Saptamana 9:

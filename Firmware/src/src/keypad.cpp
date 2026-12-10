@@ -5,7 +5,7 @@
  * Vezi Keypad.h pentru descrierea principiului de functionare.
  */
 
-#include "Keypad.h"
+#include "keypad.h"
 
 namespace {
 
