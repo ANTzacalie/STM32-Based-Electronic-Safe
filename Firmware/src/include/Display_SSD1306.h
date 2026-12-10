@@ -150,6 +150,13 @@ class Display
         // METODA: afiseazaRFIDSalvat - Afiseaza confirmarea memorarii reusite sau eroarea de memorare.
         bool afiseazaRFIDSalvat(bool succes);
 
+
+        // METODA: afiseazaMeniuLimba - Afiseaza optiunile 1.Romana, 2.English si 3.Inapoi si returneaza succesul afisarii. Nu alege limba dupa taste; alegerea se transmite separat prin setEnglish.
+        bool afiseazaMeniuLimba(); // Deseneaza lista limbilor.
+        // METODA: afiseazaLimbaSchimbata - Afiseaza confirmarea in limba deja retinuta de setEnglish si returneaza succesul afisarii. Nu schimba singura preferinta si nu o salveaza dupa oprirea alimentarii.
+        bool afiseazaLimbaSchimbata(); // Confirma vizual limba deja selectata prin setEnglish.
+
+
         // METODA: afiseazaEroareCitireRFID - Afiseaza eroarea de citire si solicita apropierea din nou a cardului.
         bool afiseazaEroareCitireRFID();
 
@@ -164,7 +171,7 @@ class Display
 
 
     private:
-        I2C_HandleTypeDef i2c = {};                                     //Pregateste handle-ul de configurare cerut de HAL, cu toate campurile initial zero
+        I2C_HandleTypeDef i2c = {}; //Pregateste handle-ul de configurare cerut de HAL, cu toate campurile initial zero
         uint16_t adresaHAL = 0; // Adresa dispozitivului, in formatul cerut de HAL, stabilita la detectare.
         
         bool initializat = false; // Inlocuieste numele ready; indica pregatirea comunicatiei, nu daca exista deja text pe ecran.

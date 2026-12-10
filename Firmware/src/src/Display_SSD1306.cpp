@@ -903,6 +903,30 @@ bool Display::afiseazaEroareCitireRFID()
 }
 
 
+// METODA: afiseazaMeniuLimba
+bool Display::afiseazaMeniuLimba()
+{
+    return afiseazaMesaj(
+        alegeText("LIMBA:", "LANGUAGE:"),
+        "1. ROMANA",
+        alegeText("2. ENGLEZA", "2. ENGLISH"),
+        alegeText("3. INAPOI", "3. BACK")
+    );
+}
+
+
+// METODA: afiseazaLimbaSchimbata
+bool Display::afiseazaLimbaSchimbata()
+{
+    return afiseazaMesaj(
+        alegeText("LIMBA:", "LANGUAGE:"),
+        alegeText("Limba schimbata", "Language updated"),
+        "",
+        ""
+    );
+}
+
+
 
 
 
