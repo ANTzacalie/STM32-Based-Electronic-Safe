@@ -101,8 +101,8 @@ class Display
         bool afiseazaPasswordCorect(bool alarma = false); // Afiseaza un rezultat AUTH deja confirmat din exterior.
 
 
-        // METODA: afiseazaDeblocare - Afiseaza ca deblocarea este in curs si se asteapta raspunsul CONTROL. Returneaza succesul afisarii, fara sa trimita PWM sau sa presupuna ca usa s-a deschis.
-        bool afiseazaDeblocare(); // Arata comanda servo in curs, fara a comanda motorul.
+        // METODA: afiseazaDeblocare - Deseneaza titlul si o bara de progres animata (12 segmente, ~780 ms blocante). Semnatura ramane neschimbata; nu comanda servo.
+        bool afiseazaDeblocare(); // Arata comanda servo in curs cu bara animata; nu comanda motorul.
        
         // METODA: afiseazaDeblocat - Afiseaza confirmarea comenzii servo si adauga indicatia *:SETARI numai daca indicatieSetari=true. Nu masoara fereastra de zece secunde sau pozitia usii; returneaza succesul afisarii.
         bool afiseazaDeblocat(); // Arata confirmarea comenzii, nu o usa detectata prin senzor.
@@ -110,6 +110,8 @@ class Display
         // METODA: afiseazaIncuiere - Afiseaza incuierea in curs si asteptarea raspunsului CONTROL, apoi returneaza succesul afisarii. Nu porneste motorul si nu decide cand trebuie incuiat seiful.
         bool afiseazaIncuiere(const char* ora = "23:44", const char* data = "06/11/2026"); // Arata incuierea in curs, fara PWM.
         
+        // METODA: afiseazaAlarma - Afiseaza starea de alarma activa: "AVERTIZARE" / "ALARMA PORNITA" / "Se asteapta cod/card". Este starea de intrare in modul alarma, inainte de prima interactiune a utilizatorului. Cand activa=false, arata "ALARMA OPRITA" (rezerva pentru reset explicit). Nu controleaza buzzerul; returneaza succesul afisarii.
+        bool afiseazaAlarma(bool activa);
 
         // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
         bool afiseazaBlocare(uint16_t secunde, bool alarma); // Formateaza 0..300 s primite; nu numara timpul.
@@ -120,8 +122,8 @@ class Display
         // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
         bool afiseazaCitireRFID(); // Afiseaza asteptarea RFID si pastreaza mesajul cel putin o secunda.
         
-        // METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si afiseaza RFID acceptat sau neautorizat, apoi returneaza succesul afisarii. Rezultatul este decis de clasa din cititor_RFID, nu de aceasta metoda.
-        bool afiseazaRezultatRFID(bool acceptat); // Prezinta rezultatul RFID primit de la card, fara autorizare proprie.
+        // METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si starea alarmei; afiseaza CARD CORECT (cu sau fara randul "Alarma dezactivata" sub alarma) sau varianta CARD INCORECT (cu titlu AVERTIZARE sub alarma). Returneaza succesul afisarii; rezultatul este decis de clasa din cititor_RFID.
+        bool afiseazaRezultatRFID(bool acceptat, bool alarma = false);
        
         // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
         bool afiseazaEroareRFID(); // Prezinta eroarea de citire RFID, distincta de un rezultat neautorizat.

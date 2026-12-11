@@ -585,19 +585,36 @@ bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* 
 }
 
 
-// METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3 si vizibilitatea cursorului; construieste asteriscurile si afiseaza macheta Password. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
-bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma) // Afiseaza macheta Password fara sa valideze credentiale.
+// METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3, vizibilitatea cursorului si starea alarmei; construieste asteriscurile si afiseaza macheta Password. Sub alarma, titlul devine AVERTIZARE si dispare randul cu instructiuni. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
+bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma)
 { 
     if (lungime > 12 || incercari > 3) // Protejeaza tabloul de asteriscuri si contractul de afisare.
     { 
         setEroare(EroareDisplay::ParametruInvalid); // Retine eroarea de date vizuale, nu Password incorect.
         return false; // Nu schimba imaginea veche.
     } 
+    
     char masca[14] = {}; // Rezerva asteriscurile, cursorul si terminatorul zero.
     char randIncercari[22] = {}; // Rezerva un rand de 21 de caractere plus terminator.
-    pregatestePassword(masca, lungime, cursor); // Construieste sirul mascat intr-o functie care face numai asta.
-    snprintf(randIncercari, sizeof randIncercari, "%s: %u", alegeText("INCERCARI", "ATTEMPTS"), unsigned(incercari)); // Formateaza valoarea primita, cu limita tabloului local.
-    return afiseazaMesaj(alegeText("Introducere parola:", "Password input:"), masca, randIncercari, alegeText("*:STERGE #:LUMINA", "*:DELETE #:BRIGHT")); // Prezinta datele fara citire taste, autentificare sau cronometru.
+    pregatestePassword(masca, lungime, cursor); // Construieste sirul mascat.
+    snprintf(randIncercari, sizeof randIncercari, "%s: %u", alegeText("INCERCARI", "ATTEMPTS"), unsigned(incercari)); // Formateaza numarul de incercari.
+    
+    if (alarma == true) // Varianta cu alarma activa, conform diagramei.
+    { 
+        return afiseazaMesaj(
+            alegeText("AVERTIZARE", "WARNING"),
+            alegeText("Introducere cod:", "Enter code:"),
+            masca,
+            "" // Fara instructiuni *:STERGE #:LUMINA in modul alarma.
+        );
+    } 
+    
+    return afiseazaMesaj(
+        alegeText("Introducere parola:", "Password input:"),
+        masca,
+        randIncercari,
+        alegeText("*:STERGE #:LUMINA", "*:DELETE #:BRIGHT")
+    );
 } 
 
 // METODA: modificaPassword - Primeste lungimea 0..12 si faza cursorului, pregateste noua masca si inlocuieste numai randul al doilea prin modificaRand. Pastreaza titlul si instructiunile; nu adauga sau sterge cifre reale dintr-o parola.
@@ -615,30 +632,95 @@ bool Display::modificaPassword(uint8_t lungime, bool cursor)
 
 
 
-// METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3 si afiseaza mesajul Password incorect, numarul si invitatia de reincercare. Nu scade contorul; refuza valori invalide sau returneaza succesul afisarii.
-bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t lungime, bool cursor) // Deseneaza mesajul de Password gresit si numarul primit.
+// METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3, starea alarmei, lungimea introdusa si faza cursorului; afiseaza mesajul de cod incorect cu masca de asteriscuri. Sub alarma, titlul devine AVERTIZARE si se adauga un rand suplimentar. Nu scade contorul.
+bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t lungime, bool cursor)
 { 
-    if (incercari > 3) // Valoarea trebuie sa incapa in contractul de afisare cu maximum trei incercari.
+    if (incercari > 3 || lungime > 12) // Verifica ambele limite de contract.
     { 
         setEroare(EroareDisplay::ParametruInvalid); // Memoreaza eroarea parametrului, nu o noua greseala AUTH.
         return false; // Pastreaza imaginea anterioara.
     } 
-    char rand[22] = {}; // Pregateste un rand de text limitat la 21 caractere utile.
-    snprintf(rand, sizeof rand, "%s %u %s", alegeText("Mai aveti", "You have"), unsigned(incercari), alegeText("INCERCARI", "ATTEMPTS")); // Construieste numarul fara sa il modifice.
-    return afiseazaMesaj(alegeText("COD INCORECT", "INCORRECT CODE"), rand, alegeText("REINCERCATI", "TRY AGAIN"), ""); // Afiseaza rezultatul deja decis de AUTH.
+    
+    char masca[14] = {}; // Masca de asteriscuri pentru afisare.
+    pregatestePassword(masca, lungime, cursor); // Construieste sirul mascat cu cursorul curent.
+    
+    char randIncercari[26] = {}; // "Mai aveti N incercari" + terminator.
+    snprintf(randIncercari, sizeof randIncercari, "%s %u %s",
+             alegeText("Mai aveti", "You have"),
+             unsigned(incercari),
+             alegeText("incercari", "attempts"));
+    
+    char randReincercati[24] = {}; // "Reincercati: ***" + terminator.
+    snprintf(randReincercati, sizeof randReincercati, "%s: %s",
+             alegeText("Reincercati", "Try again"),
+             masca);
+    
+    if (alarma == true) // Varianta cu alarma activa, conform diagramei (4 randuri).
+    { 
+        return afiseazaMesaj(
+            alegeText("AVERTIZARE", "WARNING"),
+            alegeText("Cod incorect", "Wrong code"),
+            randIncercari,
+            randReincercati
+        );
+    } 
+    
+    return afiseazaMesaj(
+        alegeText("COD INCORECT!", "INCORRECT CODE!"),
+        randIncercari,
+        randReincercati,
+        ""
+    );
 } 
 
-// METODA: afiseazaPasswordCorect - Afiseaza mesajul ca Password-ul a fost acceptat deja de modulul AUTH si returneaza succesul afisarii. Nu verifica parola si nu comanda servo.
-bool Display::afiseazaPasswordCorect(bool alarma) // Prezinta succesul AUTH deja primit.
+// METODA: afiseazaPasswordCorect - Afiseaza mesajul ca Password-ul a fost acceptat de modulul AUTH. Daca alarma este activa, adauga randul "Alarma dezactivata" (conform diagramei). Nu verifica parola si nu comanda servo.
+bool Display::afiseazaPasswordCorect(bool alarma)
 { 
-    return afiseazaMesaj(alegeText("COD CORECT", "CORRECT CODE"), "", "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+    if (alarma == true) // Varianta cu alarma activa, conform diagramei.
+    { 
+        return afiseazaMesaj(
+            alegeText("COD CORECT", "CORRECT CODE"),
+            alegeText("Alarma dezactivata", "Alarm deactivated"),
+            "",
+            ""
+        );
+    } 
+    
+    return afiseazaMesaj(alegeText("COD CORECT", "CORRECT CODE"), "", "", "");
 } 
 
 
-// METODA: afiseazaDeblocare - Afiseaza ca deblocarea este in curs si se asteapta raspunsul CONTROL. Returneaza succesul afisarii, fara sa trimita PWM sau sa presupuna ca usa s-a deschis.
-bool Display::afiseazaDeblocare() // Prezinta comanda servo in curs, fara a o executa.
+// METODA: afiseazaDeblocare - Afiseaza titlul "Se deschide seiful..." si o bara de 12 segmente care se umple progresiv: incepe cu 12 '-' si fiecare segment devine '#' pe rand. Fiecare cadru trimite imaginea completa; animatia dureaza ~780 ms (I2C ~50 ms/cadru + 15 ms delay). Nu comanda servo; returneaza succesul ultimei afisari.
+bool Display::afiseazaDeblocare()
 { 
-    return afiseazaMesaj(alegeText("Se deschide seiful...", "Safe is opening..."), "", "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+    const char* titlu = alegeText("Se deschide seiful...", "Safe is opening...");
+    char bara[13] = {}; // 12 segmente + terminator '\0'.
+    
+    // Cadrul initial: toate segmentele goale.
+    for (uint8_t i = 0; i < 12; i++)
+    { 
+        bara[i] = '-';
+    } 
+    bara[12] = '\0';
+    
+    if (afiseazaMesaj(titlu, bara, "", "") == false) // Trimite primul cadru (bara goala).
+    { 
+        return false; 
+    } 
+    
+    // 12 cadre: umple cate un segment pe rand, de la stanga la dreapta.
+    for (uint8_t segment = 0; segment < 12; segment++)
+    { 
+        bara[segment] = '#'; // Segmentul curent devine plin.
+        scrieRand(1, bara); // Rescrie doar randul 1 (bara), titlul ramane neatins.
+        if (afiseaza() == false) // Trimite noul cadru.
+        { 
+            return false; 
+        } 
+        HAL_Delay(15); // Pauza scurta intre cadre; I2C-ul ofera deja ~50 ms/cadru.
+    } 
+    
+    return true; 
 } 
 
 // METODA: afiseazaDeblocat - Afiseaza confirmarea deblocarii si indicatiile pentru utilizator.
@@ -656,13 +738,33 @@ bool Display::afiseazaDeblocat()
 bool Display::afiseazaIncuiere(const char* ora , const char* data ) // Prezinta comanda de incuiere in curs.
 { 
     return afiseazaMesaj(
-        alegeText("SE INCHIS...", "CLOSING..."), 
+        alegeText("SEIF INCHIS...", "SAFE CLOSED..."), 
         alegeText("Se blocheaza...", "Locking..."), 
         ora, 
         data); // Trimite numai textul si returneaza succesul comunicatiei.
 } 
 
-
+// METODA: afiseazaAlarma - Afiseaza starea de alarma activa: "AVERTIZARE" / "ALARMA PORNITA" / "Se asteapta cod/card". Este starea de intrare in modul alarma, inainte de prima interactiune. Cand activa=false, arata "ALARMA OPRITA" (rezerva). Nu controleaza buzzerul; returneaza succesul afisarii.
+bool Display::afiseazaAlarma(bool activa)
+{ 
+    if (activa == true) // Starea de intrare in modul alarma, conform diagramei.
+    { 
+        return afiseazaMesaj(
+            alegeText("AVERTIZARE", "WARNING"),
+            alegeText("ALARMA PORNITA", "ALARM ACTIVE"),
+            alegeText("Se asteapta cod/card", "Waiting for code/card"),
+            ""
+        );
+    } 
+    
+    // Varianta rezerva: alarma oprita explicit (nu din diagrama, dar utila pentru reset).
+    return afiseazaMesaj(
+        alegeText("ALARMA OPRITA", "ALARM STOPPED"),
+        "",
+        "",
+        ""
+    );
+} 
 
 // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
 bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
@@ -707,7 +809,13 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
 // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
 bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o secunda, asa cum s-a cerut.
 { // afisarea mesajului RFID.
-    bool succes = afiseazaMesaj(alegeText("CITIRE CARD RFID", "READING RFID CARD"), alegeText("ASTEPTATI CITIREA ACESTUIA...", "PLEASE WAIT FOR CARD READING..."), "", ""); // Trimite mai intai imaginea, ca mesajul sa fie vizibil in timpul pauzei.
+    bool succes = afiseazaMesaj(
+        alegeText("Citire card RFID", "Reading RFID CARD"), 
+        alegeText("Asteptati citirea acestuia...", "Please wait for reading..."),
+        "",
+        ""
+    ); // Trimite mai intai imaginea, ca mesajul sa fie vizibil in timpul pauzei.
+    
     if (succes == false) // Nu asteapta inutil daca afisarea a esuat.
     { // cazul transferului esuat.
         return false; // Pastreaza eroarea de comunicatie.
@@ -716,20 +824,50 @@ bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o 
     return true; // Revine dupa o secunda; mesajul ramane pana cand apelantul cere alt ecran.
 } 
 
-// METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si afiseaza RFID acceptat sau neautorizat, apoi returneaza succesul afisarii. Rezultatul este decis de clasa lui Antonio, nu de aceasta metoda.
-bool Display::afiseazaRezultatRFID(bool acceptat) // Afiseaza varianta ceruta de parametrul primit; nu decide rezultatul operatiei.
-{ // alegerea simpla a mesajului.
-    if (acceptat == true) // Verifica numai valoarea primita de la apelant.
-    { // varianta adevarata a mesajului.
-        return afiseazaMesaj(alegeText("CARD CORECT", "CARD ACCEPTED"), "", "", ""); // Afiseaza aceasta varianta si iese din metoda.
+// METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si starea alarmei; afiseaza varianta corespunzatoare din diagrama. Sub alarma: CARD CORECT devine CARD CORECT + "Alarma dezactivata", iar CARD INCORECT primeste titlul AVERTIZARE. Fara alarma: cele doua variante simple. Returneaza succesul afisarii; rezultatul este decis de clasa din cititor_RFID.
+bool Display::afiseazaRezultatRFID(bool acceptat, bool alarma)
+{
+    if (acceptat == true) // Card acceptat de cititorul RFID.
+    { 
+        if (alarma == true) // Varianta cu alarma activa (conform diagramei).
+        { 
+            return afiseazaMesaj(
+                alegeText("CARD CORECT", "CARD ACCEPTED"),
+                alegeText("Alarma dezactivata", "Alarm deactivated"),
+                "",
+                ""
+            );
+        } 
+        return afiseazaMesaj(alegeText("CARD CORECT", "CARD ACCEPTED"), "", "", ""); 
     } 
-    return afiseazaMesaj(alegeText("CARD INCORECT sau citire esuata", "INVALID CARD OR READING FAILED"), alegeText("sau citire esuata", "OR READING FAILED"), alegeText("Reincercati", "TRY AGAIN"), ""); // In celalalt caz afiseaza varianta alternativa.
+    
+    if (alarma == true) // Varianta cu alarma activa pentru card incorect (conform diagramei).
+    { 
+        return afiseazaMesaj(
+            alegeText("AVERTIZARE", "WARNING"),
+            alegeText("CARD INCORECT", "INVALID CARD"),
+            alegeText("sau citire esuata", "OR READING FAILED"),
+            ""
+        );
+    } 
+    
+    return afiseazaMesaj(
+        alegeText("CARD INCORECT", "INVALID CARD"),
+        alegeText("sau citire esuata", "OR READING FAILED"),
+        alegeText("Reincercati", "TRY AGAIN"),
+        ""
+    ); 
 } 
 
 // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
 bool Display::afiseazaEroareRFID() // Prezinta distinct o eroare tehnica de citire RFID.
 { // metoda care afiseaza acest mesaj.
-    return afiseazaMesaj(alegeText("EROARE CITIRE CARD", "CARD READ ERROR"), alegeText("REAPROPIATI CARD", "PRESENT CARD AGAIN"), "", ""); // Trimite numai textul si returneaza succesul comunicatiei.
+    return afiseazaMesaj(
+        alegeText("EROARE CITIRE CARD", "CARD READ ERROR"), 
+        alegeText("REAPROPIATI CARD", "PRESENT CARD AGAIN"), 
+        "", 
+        ""
+    ); // Trimite numai textul si returneaza succesul comunicatiei.
 }
 
 
@@ -741,9 +879,10 @@ bool Display::afiseazaSetari() // Deseneaza meniul principal, fara procesarea ta
 { 
     return afiseazaMesaj(
         alegeText("SETARI", "SETTINGS"), 
-        alegeText("Schimbare codul/cardul", "Set code/card"), 
+        alegeText("1.Schimbare codul/cardul", "1.Set code/card"), 
         alegeText("2.LIMBA 3.DATA/ORA", "2.LANGUAGE 3.DATE/TIME"), 
-        alegeText("4.INAPOI", "4.BACK")); // Trimite numai textul si returneaza succesul comunicatiei.
+        alegeText("4.INAPOI", "4.BACK")
+    ); // Trimite numai textul si returneaza succesul comunicatiei.
 } 
 
 
@@ -756,7 +895,8 @@ bool Display::afiseazaMeniuPasswordRFID() // Deseneaza submeniul schimbarii cred
         alegeText("Codul/Cardul", "Code/Card"), 
         alegeText("1.Schimbare cod", "1.Change code"),
         alegeText("2.Schimbare card", "2.Change card"), 
-        alegeText("3.INAPOI", "3.BACK")); // Trimite numai textul si returneaza succesul comunicatiei.
+        alegeText("3.INAPOI", "3.BACK")
+    ); // Trimite numai textul si returneaza succesul comunicatiei.
 } 
 
 
@@ -795,7 +935,7 @@ bool Display::afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor)
         return afiseazaMesaj(
             alegeText("INTRODUCERE COD:", "ENTER CODE:"),
             "",
-            alegeText("Cod format din 12", "12-digit code"),
+            alegeText("Codul format din 12", "12-digit code"),
             masca  
         );
     }
