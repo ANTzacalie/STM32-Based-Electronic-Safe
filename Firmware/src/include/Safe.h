@@ -21,7 +21,10 @@ class Safe {
         Safe();
 
     private:
-    
+
+        // configureaza si activeaza ceasul microcontrollerului, folosind HSE si PLL;
+        bool sys_clk_config();
+
         // Gestionarea erorilor HAL Flash;
         memory_handleError memoryError;
 

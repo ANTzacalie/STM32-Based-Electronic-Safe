@@ -325,3 +325,80 @@ uint8_t Memorie_RFID::citesteDate(uint8_t *date, uint16_t lungime)
     return 1;
 }
 
+/*
+    - Calculeaza CRC32 folosind perifericul hardware al microcontrollerului STM32F103;
+    - Sunt procesati toti octetii structurii DateCardRFID, exceptand membrul crc32;
+
+    - Polinom hardware: 0x04C11DB7;
+    - Valoare initiala: 0xFFFFFFFF;
+
+    Returneaza:
+        1 - Calcul efectuat cu succes;
+        0 - Initializarea perifericului a esuat;
+*/
+uint8_t Memorie_RFID::calculeazaCRC32(const DateCardRFID &dateCard, uint32_t &rezultatCRC)
+{
+    // Resetam eroarea operatiilor anterioare;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    // Initializam rezultatul;
+    rezultatCRC = 0;
+
+    // Activam ceasul perifericului hardware CRC;
+    __HAL_RCC_CRC_CLK_ENABLE();
+
+    // Structura HAL pentru administrarea perifericului CRC;
+    CRC_HandleTypeDef hcrc = {};
+
+    // Selectam perifericul hardware CRC;
+    hcrc.Instance = CRC;
+
+    // Initializam perifericul folosind HAL;
+    if (HAL_CRC_Init(&hcrc) != HAL_OK)
+    {
+        setEroare(RFID_MEM_ERR::InitializareCRCEsuata);
+        return 0;
+    }
+
+    /*
+        - Interpretam structura drept un sir de octeti;
+        - Nu modificam continutul structurii;
+        - Pointerul indica primul octet al structurii;
+    */
+    const uint8_t *date = reinterpret_cast<const uint8_t *>(&dateCard);
+
+    // Buffer pentru cuvintele de 32 biti;
+    uint32_t bufferCRC[CRC_WORD_COUNT] = {0};
+
+    /*
+        - Combinam cate 4 octeti intr-un uint32_t;
+        - Primul octet este plasat in bitii 31:24;
+        - Al doilea octet in bitii 23:16;
+        - Al treilea octet in bitii 15:8;
+        - Al patrulea octet in bitii 7:0;
+
+        - Astfel pastram ordinea octetilor pentru calculul CRC;
+    */
+    for (uint32_t i = 0; i < CRC_WORD_COUNT; i++)
+    {
+        uint32_t offset = i * sizeof(uint32_t);
+
+        bufferCRC[i] =
+            (static_cast<uint32_t>(date[offset]) << 24)     |
+            (static_cast<uint32_t>(date[offset + 1]) << 16) |
+            (static_cast<uint32_t>(date[offset + 2]) << 8)  |
+             static_cast<uint32_t>(date[offset + 3]);
+    }
+
+    /*
+        - HAL_CRC_Calculate reseteaza valoarea CRC initialasi proceseaza bufferul de cuvinte de 32 biti;
+        - Al treilea parametru reprezinta numarul de cuvinte de 32 biti;
+    */
+    rezultatCRC = HAL_CRC_Calculate(&hcrc, bufferCRC, CRC_WORD_COUNT);
+
+    // Calculul CRC32 a fost finalizat;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
+}
+

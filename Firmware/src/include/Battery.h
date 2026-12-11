@@ -33,11 +33,13 @@ class Battery
 {
 
     public:
-        Battery(Safe seif);
+        Battery(Safe& seif);
 
+        // intoarce procentajul bateriei;
         uint8_t procentBaterie()
         {
-            return PROCENT_BATT;
+            citesteTensiuneBatt();
+            return procentBatt();
         }
 
         // Returneaza ultima eroare inregistrata
@@ -49,22 +51,17 @@ class Battery
         // se ocupa de erori;
         void handleErrors();
 
-        // pentru test;
-        float get_tensiune() {
-            return VAL_TENSIUNE;
-        }
-
-        bool citesteTensiuneBatt();
-
     private:
 
         ADC_HandleTypeDef handle_adc1 = {};
         void initializarePin();
         bool setupADC();
-
         
+        // citim valoare in tensiune a bateriei;
+        bool citesteTensiuneBatt();
+
         uint16_t VAL_RAW;
-        uint8_t PROCENT_BATT;
+        uint8_t procentBatt();
         float VAL_TENSIUNE;
 
         BATT_ERR ultimaEroare = BATT_ERR::NicioEroare;

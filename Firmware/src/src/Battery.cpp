@@ -1,6 +1,6 @@
 #include<Battery.h>
 
-Battery::Battery(Safe seif) 
+Battery::Battery(Safe& seif) 
 {
 
     initializarePin();
@@ -105,7 +105,7 @@ bool Battery::setupADC()
     }
 
     // Calibram ADC folosind HAL;
-    if(HAL_ADCEx_Calibration_Start(&handle_adc1) != HAL_OK)
+    if(HAL_ADCEx_Calibration_Start(&handle_adc1) != HAL_OK) 
     {
         setEroare(BATT_ERR::InitializareEsuata);
         return false;
@@ -150,4 +150,37 @@ bool Battery::citesteTensiuneBatt()
     setEroare(BATT_ERR::NicioEroare);
 
     return true;
+}
+
+/*
+  Procentele de nivel aproximativ vor fi:
+
+    - 3.2V -> 0% - 5%, seiful se va inchide din protectia incarcatorului;
+    - [>= 3.50 && < 3.6V] -> 25%
+    - [3.6V ; 3.75V] -> Typic 50%
+    - [> 3.75V ; < 4.0V] -> 75%
+    - [4.0V ; 4.2V] -> 100%
+
+*/
+uint8_t Battery::procentBatt()
+{
+
+    if(VAL_TENSIUNE >= 4) 
+    {
+        return 100; 
+    } 
+    else if (VAL_TENSIUNE >= 3.75f) 
+    {
+        return 75;
+    } 
+    else if (VAL_TENSIUNE >= 3.6f)
+    {
+        return 50;
+    } 
+    else if (VAL_TENSIUNE >= 3.45f)
+    {
+        return 25;
+    } 
+    else return 5;
+
 }

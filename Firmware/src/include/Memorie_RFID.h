@@ -2,7 +2,10 @@
 #define MEMORIE_RFID_H
 
 #include <memory_handleError.h>
-
+#include <stdint.h>
+#include <stddef.h>
+#include <stm32f1xx_hal.h>
+#include <stm32f1xx_hal_crc.h>
 
 enum class RFID_MEM_ERR : uint8_t {
 
@@ -40,6 +43,9 @@ enum class RFID_MEM_ERR : uint8_t {
     VersiuneIncompatibila,
     CRCInvalid,
 
+    // Erori privind perifericul hardware CRC;
+    InitializareCRCEsuata,
+
     // Erori de uz in testari/impl incomp.;
     OperatieNeimplementata,
     EroareNecunoscuta
@@ -58,6 +64,7 @@ static constexpr uint8_t RFID_DATA_VERSION = 1U;
 static constexpr uint8_t RFID_UID_SIZE = 4U;
 static constexpr uint8_t RFID_KEY_SIZE = 6U;
 static constexpr uint8_t RFID_CREDENTIAL_SIZE = 16U;
+
 /*
  * Structura pentru memorarea persistenta a unui card RFID autorizat;
 
@@ -95,16 +102,18 @@ static_assert(offsetof(DateCardRFID, crc32) == 32,  "Pozitie invalida CRC32!");
     - Pentru APM32F103CBT6 / STM32F103CBT6 conform datasheet, avem 128 KB Flash,
     organizați în pagini de câte 1 KB(1024 octeti), in toal 128 pagini.
 
-    - Spatiul ocupat de firmware - spatiu rezervat in linker este 0x08000000(pag.1-ADR_INCEPUT) – 0x0801FBFF(pag.126-ADR_SFARSIT);
-
+    // Firmware: 0x08000000 - 0x0801F7FF;
+    // Pagina 127 (index 126): 0x0801F800 - 0x0801FBFF;
+    // Pagina 128 (index 127): 0x0801FC00 - 0x0801FFFF;
+    
     - In configuratia actuala([si alte date vor fi stocate, asa ca paginile vor arata diferit in final]), din acest spatiu voi lua o
     pagina(o vom rezerva), mai exact ultima 0x0801FC00(ADR_INCEPUT) - 0x0801FFFF(ADR_SFARSIT);
 
     - 1KB fiind marimea intreaga a sectoarelor MIFARE Classic 1K, deci avem spatiul necesar pentru a realiza orice
     operatie de scriere/citire/auth din memorie cu MFRC522 pe MIFARE Classic 1K;
 
-    #Adresa paginii[ADR_INCEPUT] = 0x08000000  + (Numar pagina x 1024);
-    #Adresa paginii[ADR_SFARSIT] = ADR_INCEPUT + 1KB;
+    #Adresa paginii[ADR_INCEPUT] = 0x08000000  + (IndexPagina x 1024);
+    #Adresa paginii[ADR_SFARSIT] = ADR_INCEPUT + 1KB - 1;
 
     ### Memoria Flash funcționează diferit față de RAM:
         - Prin programare putem transforma biții din 1 în 0.
@@ -123,11 +132,9 @@ class Memorie_RFID
         }
 
         /*
-
             - Verifica daca pagina flash rezervata este complet stearsa(contine doar 0xFF);
                 => 1 - Pagina este goala;
                 => 0 - exista date in pagina;
-
         */ 
         uint8_t paginaEsteGoala() const; // membrii nu pot fi modificati, read only;
 
@@ -140,6 +147,9 @@ class Memorie_RFID
 
         // Citeste un numar de octeti din pagina 128 rezervata pentru datele RFID;
         uint8_t citesteDate(uint8_t* date, uint16_t lungime);
+
+        // Calculeaza CRC32 pentru structura RFID;
+        uint8_t calculeazaCRC32(const DateCardRFID &dateCard, uint32_t &rezultatCRC);
 
     private:
 
@@ -158,6 +168,15 @@ class Memorie_RFID
 
         // Dimensiunea paginii flash este de 1KB;
         static constexpr uint32_t DIMENSIUNE_PAGINA = 1024U;
+
+        // Numarul de octeti utilizati pentru calculul CRC32;
+        static constexpr uint32_t CRC_DATA_SIZE = offsetof(DateCardRFID, crc32);
+
+        // Numarul de cuvinte de 32 biti procesate de periferic;
+        static constexpr uint32_t CRC_WORD_COUNT = CRC_DATA_SIZE / sizeof(uint32_t);
+
+        // Verificam daca datele sunt divizibile in cuvinte de 32 biti;
+        static_assert(CRC_DATA_SIZE % sizeof(uint32_t) == 0, "Dimensiune incompatibila cu perifericul CRC!");
 
     protected:
     

@@ -1,0 +1,9 @@
+
+
+void BATT_TEST(Battery& batt)
+{
+
+    volatile uint8_t test_p = batt.procentBaterie();
+    // breakpoint;
+    __NOP();
+}

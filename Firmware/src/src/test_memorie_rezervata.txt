@@ -1,4 +1,69 @@
 
+11 dec 2026
+
+void MEMORIE_RFID_TEST(Memorie_RFID& memorieRFID)
+{
+
+    // Initializam structura cu zero;
+    DateCardRFID dateCard = {};
+
+    // Configuram identificatorul si versiunea;
+    dateCard.magic = RFID_MAGIC;
+    dateCard.versiune = RFID_DATA_VERSION;
+
+    // UID de test;
+    dateCard.uid[0] = 0x55;
+    dateCard.uid[1] = 0x88;
+    dateCard.uid[2] = 0xF0;
+    dateCard.uid[3] = 0x06;
+
+    // Key A de test;
+    dateCard.keyA[0] = 0xA7;
+    dateCard.keyA[1] = 0x31;
+    dateCard.keyA[2] = 0xE8;
+    dateCard.keyA[3] = 0x42;
+    dateCard.keyA[4] = 0xB9;
+    dateCard.keyA[5] = 0x6C;
+
+    // Initializam credentialul cu valori de test;
+    for (uint8_t i = 0; i < RFID_CREDENTIAL_SIZE; i++)
+    {
+        dateCard.credential[i] = i + 1;
+    }
+
+    // Variabile pentru rezultatele calculelor CRC;
+    uint32_t crcInitial = 0;
+    uint32_t crcRecalculat = 0;
+    uint32_t crcModificat = 0;
+
+    // Calculam primul CRC32;
+    volatile uint8_t calculInitial = memorieRFID.calculeazaCRC32(dateCard, crcInitial);
+
+    // Salvam rezultatul in structura;
+    dateCard.crc32 = crcInitial;
+
+    // Recalculam CRC-ul fara sa modificam datele;
+    volatile uint8_t calculRepetat = memorieRFID.calculeazaCRC32(dateCard, crcRecalculat);
+
+    // Verificam daca rezultatele sunt identice;
+    volatile uint8_t crcIdentic = (crcInitial == crcRecalculat);
+
+    // Modificam intentionat un singur bit din credential;
+    dateCard.credential[0] ^= 0x01;
+
+    // Calculam CRC pentru structura modificata;
+    volatile uint8_t calculModificat = memorieRFID.calculeazaCRC32(dateCard, crcModificat);
+
+    // Verificam daca modificarea a fost detectata;
+    volatile uint8_t modificareDetectata = (crcInitial != crcModificat);
+
+    // Retinem ultima eroare;
+    volatile RFID_MEM_ERR eroareCRC = memorieRFID.getUltimaEroare();
+
+    // Breakpoint;
+    __NOP();
+}
+
 
 
 6 dec 2026
