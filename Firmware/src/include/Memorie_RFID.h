@@ -178,6 +178,15 @@ class Memorie_RFID
         // Verificam daca datele sunt divizibile in cuvinte de 32 biti;
         static_assert(CRC_DATA_SIZE % sizeof(uint32_t) == 0, "Dimensiune incompatibila cu perifericul CRC!");
 
+        // Verifica integritatea si validitatea structurii RFID;
+        uint8_t valideazaDateCard(const DateCardRFID &dateCard);
+
+        // Salveaza configuratia unui card RFID in memoria Flash;
+        uint8_t salveazaDateCard(const DateCardRFID &dateCard);
+
+        // Citeste si valideaza configuratia RFID din memoria Flash;
+        uint8_t incarcaDateCard(DateCardRFID &dateCard);
+
     protected:
     
 };

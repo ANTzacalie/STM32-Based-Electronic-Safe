@@ -561,7 +561,11 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
     return romana; // In celalalt caz intoarce textul romanesc.
 }
 
+/*
 
+    Respecta lungimea de 21 charactere in afisarea pe ecran, altfel functia nu este conforma cu SSD1306;
+
+*/
 
 
 // METODA: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite.

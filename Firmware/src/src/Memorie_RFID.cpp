@@ -402,3 +402,166 @@ uint8_t Memorie_RFID::calculeazaCRC32(const DateCardRFID &dateCard, uint32_t &re
     return 1;
 }
 
+/*
+    - Verifica validitatea structurii DateCardRFID;
+    - Verifica identificatorul, versiunea si CRC32;
+
+    Returneaza:
+        1 - Structura este valida;
+        0 - Structura este invalida sau corupta;
+*/
+uint8_t Memorie_RFID::valideazaDateCard(
+    const DateCardRFID &dateCard)
+{
+    // Resetam eroarea operatiilor anterioare;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    // Verificam identificatorul configuratiei RFID;
+    if (dateCard.magic != RFID_MAGIC)
+    {
+        setEroare(RFID_MEM_ERR::SemnaturaInvalida);
+        return 0;
+    }
+
+    // Verificam compatibilitatea versiunii structurii;
+    if (dateCard.versiune != RFID_DATA_VERSION)
+    {
+        setEroare(RFID_MEM_ERR::VersiuneIncompatibila);
+        return 0;
+    }
+
+    // Variabila pentru rezultatul recalcularii CRC32;
+    uint32_t crcCalculat = 0;
+
+    // Recalculam CRC32 pentru datele structurii;
+    if (!calculeazaCRC32(dateCard, crcCalculat))
+    {
+        return 0;
+    }
+
+    // Comparam CRC32 calculat cu cel memorat in structura;
+    if (crcCalculat != dateCard.crc32)
+    {
+        setEroare(RFID_MEM_ERR::CRCInvalid);
+        return 0;
+    }
+
+    // Toate verificarile au fost efectuate cu succes;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
+}
+
+/*
+    - Pregateste structura DateCardRFID pentru salvare;
+    - Completeaza identificatorul si versiunea;
+    - Calculeaza CRC32;
+    - Programeaza structura in memoria Flash;
+
+    Returneaza:
+        1 - Configuratie salvata cu succes;
+        0 - Operatia a esuat;
+*/
+uint8_t Memorie_RFID::salveazaDateCard(
+    const DateCardRFID &dateCard)
+{
+    // Resetam eroarea operatiilor anterioare;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    /*
+        - Cream o copie locala a structurii primite;
+        - Astfel nu modificam structura originala
+          furnizata de apelant;
+    */
+    DateCardRFID dateSalvare = dateCard;
+
+    // Configuram identificatorul structurii;
+    dateSalvare.magic = RFID_MAGIC;
+
+    // Configuram versiunea structurii;
+    dateSalvare.versiune = RFID_DATA_VERSION;
+
+    // Initializam octetul rezervat;
+    dateSalvare.rezervat = 0;
+
+    // Calculam CRC32 pentru structura pregatita;
+    if (!calculeazaCRC32(dateSalvare, dateSalvare.crc32))
+    {
+        return 0;
+    }
+
+    /*
+        - Interpretam structura ca un buffer de octeti;
+        - Folosim metoda scrieDate deja implementata;
+        - Dimensiunea structurii este de 36 octeti;
+    */
+    if (!scrieDate(
+            reinterpret_cast<const uint8_t *>(&dateSalvare),
+            sizeof(DateCardRFID)))
+    {
+        return 0;
+    }
+
+    // Configuratia RFID a fost salvata in Flash;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
+}
+
+/*
+    - Citeste configuratia RFID din memoria Flash;
+    - Verifica integritatea structurii;
+    - Returneaza datele numai daca sunt valide;
+
+    Returneaza:
+        1 - Configuratie incarcata cu succes;
+        0 - Configuratie inexistenta sau invalida;
+*/
+uint8_t Memorie_RFID::incarcaDateCard(
+    DateCardRFID &dateCard)
+{
+    // Resetam eroarea operatiilor anterioare;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    /*
+        - Golim structura destinatie;
+        - Evitam utilizarea unor date ramase
+          de la o incarcare anterioara;
+    */
+    dateCard = {};
+
+    // Verificam daca exista date in pagina RFID;
+    if (paginaEsteGoala())
+    {
+        setEroare(RFID_MEM_ERR::DateInexistente);
+        return 0;
+    }
+
+    // Structura temporara pentru citirea din Flash;
+    DateCardRFID dateCitite = {};
+
+    // Citim cei 36 octeti din memoria Flash;
+    if (!citesteDate(
+            reinterpret_cast<uint8_t *>(&dateCitite),
+            sizeof(DateCardRFID)))
+    {
+        return 0;
+    }
+
+    // Verificam validitatea si integritatea datelor;
+    if (!valideazaDateCard(dateCitite))
+    {
+        return 0;
+    }
+
+    /*
+        - Copiem datele in structura destinatie
+          numai dupa finalizarea tuturor verificarilor;
+    */
+    dateCard = dateCitite;
+
+    // Configuratia RFID a fost incarcata cu succes;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
+}
