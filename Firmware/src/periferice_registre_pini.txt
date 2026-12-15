@@ -22,7 +22,7 @@
 | Servo SG90        | Signal / PWM           | PA1 — pin 11   x    | TIM2_CH2; PWM la 50 Hz                      |
 | Buzzer 5 V        | Comandă etaj de putere | PB0 — pin 18   x    | GPIO sau TIM3_CH3; prin tranzistor          |
 | LED_OPEN — verde  | Anod, prin rezistor    | PA8 — pin 29   x    | GPIO output; HIGH = aprins                  |
-| LED_CLOSED — roșu | Anod, prin rezistor    | PB1 — pin 19   x    | GPIO output; HIGH = aprins                  |
+| LED_CLOSED — roșu | Anod, prin rezistor    | PA9 — pin 19   x    | GPIO output; HIGH = aprins                  |
 | RDT_BATT          | Punct-Mijloc-RDT       | PA2 - pin 12   x    | GPIO input -> ADC                           |
  ----------------------------------------------------------------------------------------------------------------
 

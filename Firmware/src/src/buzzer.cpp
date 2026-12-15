@@ -29,6 +29,11 @@ void Buzzer::setOutput(bool enabled)
     HAL_GPIO_WritePin(port_, pin_, enabled ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
+/*
+
+    de ce nu incluzi apelare automata a update() daca tot vrei sa respecti durata de x ms, asta este o secventa
+
+*/
 // Un singur bip de durata data; oprirea se face in update().
 void Buzzer::beep(uint32_t durationMs)
 {
@@ -38,6 +43,9 @@ void Buzzer::beep(uint32_t durationMs)
     setOutput(true);
 }
 
+/*
+    Poate fi mult mai simpla si mai usor de utilizat!
+*/
 // Bipuri repetate: onMs sunet, offMs pauza, pana la stop().
 void Buzzer::startPattern(uint32_t onMs, uint32_t offMs)
 {
@@ -55,6 +63,9 @@ void Buzzer::stop()
     setOutput(false);
 }
 
+/*
+    lipseste un while(1) pe undeva aici.....
+*/
 // Gestioneaza temporizarea bipurilor fara HAL_Delay.
 void Buzzer::update()
 {

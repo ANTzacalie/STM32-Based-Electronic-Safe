@@ -73,7 +73,22 @@
         - Mario -> adaugare interfete setari, interfete introducere parola etc...;
         - Vlad  -> a incarcat logica keypad-ului, fara testare minima*;
         - Alex  -> a incarcat logica buzzer, servo(incompleta) si leduri, fara testare minima*;
-        - Vlad&Alex fara functie de test al operatiilor din clasele lor;
+        - Vlad&Alex fara functie de test al operatiilor din clasele lor, nici una dintre clase nu dispune de error handeling;
+
+        {TESTARE, Antonio, partea lui Alex} -> Clasa led.h este destinata unui singur led ales cu port si pin, aceasta clasa trebuie sa reprezinte o 
+        semnalizare luminoasa pentru operatiile seifului, verde-deschis / rosu-inchis si celelalte operatii definite in diagrama logica de functionare si afisare sau diagrama principala.
+        Clasa nu poate realiza operatiile de stingere/aprindere etc... a ledurilor din apeluri directe, necesita logica suplimentara pe langa iar clasa led dispune de metode inutile,
+        clasa trebuie sa acopere ambele leduri, nu individual. Mai ramane si discutabil de ce exista o clasa servo, led si buzzer cand toate acestea puteau alcatui o clasa, deoarece nu sunt asa de multe.
+
+        -> Clasa buzzer.h nu este deloc in conformitate cu ce ar trebui sa fie real, exista un singur buzzer, de ce mai facem configuratia unui port si pin la initializare, de ce exista init() si update 
+        daca ele sunt apeluri in secventa, cand vrem un bip sau un anumit bip de alarma(ton) va fi o intrerupere pentru asta;
+
+        -> Clasa servo.h nu are metoda de comanda a microservoului, testare doar pe partea de initializare a perifericelor;
+        -> TEST buzzer si leduri reusit;
+
+        {TESTARE, Antonio, partea lui Vlad} -> 
+            
+
 
     [15 decembrie 2026]
     Saptamana 7:

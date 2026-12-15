@@ -30,7 +30,13 @@ void MEMORIE_RFID_TEST(Memorie_RFID& memorieRFID)
     
 }
 
-void test_keypad_servo_leds(Led& led, Buzzer& buzz, Servo& servo, Keypad& keypad) {
+void test_servo_leds(Buzzer &buzz, Servo &servo)
+{
+
+    buzz.beep(100);
+    HAL_Delay(500);
+    buzz.stop();
+
 
     // Breakpoint;
     __NOP();
@@ -45,15 +51,15 @@ int main(void)
     Memorie_RFID mem_mfrc522;
     Battery batt;
 
-    Servo servo;
-    Led led(.....);
-    Buzzer buzz(....);
-    Keypad keypad;
+    Servo servo; servo.init();
+    Led led_verde(GPIOA, GPIO_PIN_8); led_verde.init();
+    Led led_rosu(GPIOA, GPIO_PIN_9); led_rosu.init();
+    Buzzer buzz(GPIOB, GPIO_PIN_0); buzz.init();
+    Keypad keypad; keypad.begin();
     
     while (true) 
     {
         //MEMORIE_RFID_TEST(mem_mfrc522);
-        test_keypad_servo_leds(led, buzz, servo, keypad);
 
         HAL_Delay(2000);
     } 

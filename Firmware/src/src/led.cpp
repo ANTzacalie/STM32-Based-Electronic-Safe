@@ -36,6 +36,12 @@ void Led::off()
     HAL_GPIO_WritePin(port_, pin_, GPIO_PIN_RESET);
 }
 
+/*
+
+    Nu inteleg scopul acestei metode, noi avem nevoie doar sa controlam led_verde si led_rosu pentru pornit/inchis;
+    REDUNDANT
+
+*/
 // Porneste clipirea; inversarea efectiva se face in update().
 void Led::startBlink(uint32_t periodMs)
 {
@@ -44,6 +50,12 @@ void Led::startBlink(uint32_t periodMs)
     lastToggleMs_ = HAL_GetTick();
 }
 
+/*
+
+    Nu inteleg scopul acestei metode, noi avem nevoie doar sa controlam led_verde si led_rosu pentru pornit/inchis;
+    REDUNDANT
+
+*/
 // Inverseaza starea LED-ului cand a trecut jumatate de perioada (fara HAL_Delay).
 void Led::update()
 {

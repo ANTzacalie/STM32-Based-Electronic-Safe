@@ -12,6 +12,9 @@ public:
 
     void init();                  // configureaza PA1 si TIM2 pentru PWM
     void setAngle(uint8_t angle); // 0..180 grade
+    /*
+        Nu exista metoda de verificare fizica........
+    */
 
 private:
     TIM_HandleTypeDef htim_;

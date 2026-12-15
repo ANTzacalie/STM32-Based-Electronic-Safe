@@ -12,6 +12,9 @@ public:
         WARN
         Initializarea la constructorul clasei nu ar trebui sa aiba a face cu port sau pin, lista de 
         pini/porturi alocate celor doua leduri de semnalizare este in periferice_registre_pini.txt, nu ai respectat asta!!!
+
+        PE LANGA ASTA, SUNT 2 LEDURI in total, DE CE SA CREEAM DOUA CLASE PT FIECARE SI LOGICA SEPARATA?
+        CITESTE DIAGRAMA LOGICA DE FUNCTIONARE, CAT SI DIAGRAMA PRINCIPALA
     */
     Led(GPIO_TypeDef* port, uint16_t pin);
 

@@ -9,6 +9,10 @@
 class Buzzer
 {
 public:
+/*
+    WARNING
+    EXISTA UN SINGUR BUZZER, ce cauta port/pin in initializarea lui?
+*/
     Buzzer(GPIO_TypeDef* port, uint16_t pin);
 
     void init();
