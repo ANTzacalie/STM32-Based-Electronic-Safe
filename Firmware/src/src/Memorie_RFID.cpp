@@ -1,11 +1,6 @@
 #include <Memorie_RFID.h>
 
-Memorie_RFID::Memorie_RFID()
-{
-
-
-
-}
+Memorie_RFID::Memorie_RFID() {}
 
 // Seteaza eroarea;
 void Memorie_RFID::setEroare(RFID_MEM_ERR eroare)
@@ -410,8 +405,7 @@ uint8_t Memorie_RFID::calculeazaCRC32(const DateCardRFID &dateCard, uint32_t &re
         1 - Structura este valida;
         0 - Structura este invalida sau corupta;
 */
-uint8_t Memorie_RFID::valideazaDateCard(
-    const DateCardRFID &dateCard)
+uint8_t Memorie_RFID::valideazaDateCard(const DateCardRFID &dateCard)
 {
     // Resetam eroarea operatiilor anterioare;
     setEroare(RFID_MEM_ERR::NicioEroare);
@@ -462,8 +456,7 @@ uint8_t Memorie_RFID::valideazaDateCard(
         1 - Configuratie salvata cu succes;
         0 - Operatia a esuat;
 */
-uint8_t Memorie_RFID::salveazaDateCard(
-    const DateCardRFID &dateCard)
+uint8_t Memorie_RFID::salveazaDateCard(const DateCardRFID &dateCard)
 {
     // Resetam eroarea operatiilor anterioare;
     setEroare(RFID_MEM_ERR::NicioEroare);
@@ -495,9 +488,7 @@ uint8_t Memorie_RFID::salveazaDateCard(
         - Folosim metoda scrieDate deja implementata;
         - Dimensiunea structurii este de 36 octeti;
     */
-    if (!scrieDate(
-            reinterpret_cast<const uint8_t *>(&dateSalvare),
-            sizeof(DateCardRFID)))
+    if (!scrieDate(reinterpret_cast<const uint8_t *>(&dateSalvare), sizeof(DateCardRFID)))
     {
         return 0;
     }
@@ -517,16 +508,14 @@ uint8_t Memorie_RFID::salveazaDateCard(
         1 - Configuratie incarcata cu succes;
         0 - Configuratie inexistenta sau invalida;
 */
-uint8_t Memorie_RFID::incarcaDateCard(
-    DateCardRFID &dateCard)
+uint8_t Memorie_RFID::incarcaDateCard(DateCardRFID &dateCard)
 {
     // Resetam eroarea operatiilor anterioare;
     setEroare(RFID_MEM_ERR::NicioEroare);
 
     /*
         - Golim structura destinatie;
-        - Evitam utilizarea unor date ramase
-          de la o incarcare anterioara;
+        - Evitam utilizarea unor date ramase de la o incarcare anterioara;
     */
     dateCard = {};
 
@@ -541,9 +530,7 @@ uint8_t Memorie_RFID::incarcaDateCard(
     DateCardRFID dateCitite = {};
 
     // Citim cei 36 octeti din memoria Flash;
-    if (!citesteDate(
-            reinterpret_cast<uint8_t *>(&dateCitite),
-            sizeof(DateCardRFID)))
+    if (!citesteDate(reinterpret_cast<uint8_t *>(&dateCitite),sizeof(DateCardRFID)))
     {
         return 0;
     }
@@ -555,8 +542,7 @@ uint8_t Memorie_RFID::incarcaDateCard(
     }
 
     /*
-        - Copiem datele in structura destinatie
-          numai dupa finalizarea tuturor verificarilor;
+        - Copiem datele in structura destinatie numai dupa finalizarea tuturor verificarilor;
     */
     dateCard = dateCitite;
 

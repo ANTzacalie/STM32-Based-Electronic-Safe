@@ -33,7 +33,7 @@ class Battery
 {
 
     public:
-        Battery(Safe& seif);
+        Battery();
 
         // intoarce procentajul bateriei;
         uint8_t procentBaterie()

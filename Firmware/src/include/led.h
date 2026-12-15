@@ -8,6 +8,11 @@
 class Led
 {
 public:
+    /*
+        WARN
+        Initializarea la constructorul clasei nu ar trebui sa aiba a face cu port sau pin, lista de 
+        pini/porturi alocate celor doua leduri de semnalizare este in periferice_registre_pini.txt, nu ai respectat asta!!!
+    */
     Led(GPIO_TypeDef* port, uint16_t pin);
 
     void init();                        // configureaza pinul ca iesire, LED stins

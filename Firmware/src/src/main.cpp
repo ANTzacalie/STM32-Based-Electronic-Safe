@@ -25,27 +25,16 @@ extern "C" void SysTick_Handler(void)
     HAL_IncTick();
 }
 
-/*
-    - Configurarea ceasului microcontrollerului la 72Mhz prin HSE extern de 8Mhz si PLL;
-    - Conform datasheetul STM32F103CBT6;
-*/
-
 void MEMORIE_RFID_TEST(Memorie_RFID& memorieRFID)
 {
+    
+}
 
-
+void test_keypad_servo_leds(Led& led, Buzzer& buzz, Servo& servo, Keypad& keypad) {
 
     // Breakpoint;
     __NOP();
 }
-
-
-/*
-    De testat keypad ,miscare servo, aprindere leduri, beep/ton buzzer;
-    ;;;;;;
-
-*/
-
 
 int main(void) 
 { 
@@ -54,11 +43,18 @@ int main(void)
 
     Cititor_RFID cititor_mfrc522;
     Memorie_RFID mem_mfrc522;
-    Battery batt(config_safe);
+    Battery batt;
+
+    Servo servo;
+    Led led(.....);
+    Buzzer buzz(....);
+    Keypad keypad;
     
     while (true) 
     {
-        MEMORIE_RFID_TEST(mem_mfrc522);
+        //MEMORIE_RFID_TEST(mem_mfrc522);
+        test_keypad_servo_leds(led, buzz, servo, keypad);
+
         HAL_Delay(2000);
     } 
     

@@ -1,13 +1,13 @@
 #include<Battery.h>
 
-Battery::Battery(Safe& seif) 
+Battery::Battery() 
 {
 
     initializarePin();
 
     if(!setupADC())
     {
-       // seif.recordEroare(seif.comp.batt, true);
+       
     }
 
 }

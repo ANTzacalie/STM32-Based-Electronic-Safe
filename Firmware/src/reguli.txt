@@ -1,6 +1,6 @@
 *** REGULI ***
 
-    1. Orice bucata de cod are comments, adica o explicatie cu ce face codul si pentru ce este folosit, in cazul in care este ceva complex, explicatua sa fie mai in detaliu;
+    1. Orice bucata de cod are comments(nu repetitiv), adica o explicatie cu ce face codul si pentru ce este folosit, in cazul in care este ceva complex, explicatua sa fie mai in detaliu;
     2. Fiecare dintre noi avem o parte de facut specifica care initial nu este legata de celelalte, dar la final/testare vor fi, asa ca modul de 
        lucru va fi cu clase/struct, de exemplu: 
             - daca ai de facut ecranul, vei avea o clasa Ecran/Display cu initializarile necesare si functiile de control si handle necesare manipulari acestuia;
@@ -14,6 +14,8 @@
     8. Fiecare componenta hardware are un datasheet, foarte important sa il citit!
     9. Simularea pe microcontroller se va face saptamanal la sfarsitul saptamani;
     10. Nu se acepta lucrul cu librarie arduino, doar daca este o librarie pentru STM32(HAL);
+
+#fara testare minima -> nu sa executat procedura de la regula nr 5;
 
 *** // STAGI EXECUTARE PROIECT // ***
 /*
@@ -67,16 +69,17 @@
     Saptamana 6:
 
         - Antonio -> Test ADC1 pentru citirea bateriei reusit, ramane de facut procentul....;
+        - Antonio -> implementare incarcaDateCard, valideazaDateCard, salveazaDateCard;
         - Mario -> adaugare interfete setari, interfete introducere parola etc...;
-        - Vlad  -> a incarcat logica keypad-ului;
-        - Alex  -> a incarcat logica buzzer, servo si leduri;
-        - Ramane de testat;
+        - Vlad  -> a incarcat logica keypad-ului, fara testare minima*;
+        - Alex  -> a incarcat logica buzzer, servo(incompleta) si leduri, fara testare minima*;
+        - Vlad&Alex fara functie de test al operatiilor din clasele lor;
 
     [15 decembrie 2026]
     Saptamana 7:
 
         - Testare;
-        
+       {?} - Implementare intreruperi, stocare date functionare seif, paralelism;
 
     [23 decembrie 2026]
     Saptamana 8[incompleta]:
@@ -94,7 +97,7 @@
     [8 ianuarie 2027]
     Saptamana 11:
        {Antonio} - Testare&debuging logica led, buzzer si Servo;
-       {TOTI} - Implementari, screirea logici principale de functionare, clasa Seif, intreruperi etc....;
+       {TOTI?}   - Implementari, screirea logici principale de functionare, clasa Seif, intreruperi etc....;
        {Antonio} - Testare&debuging implementari a logici generale;
 
        *** Daca cineva nu si-a terminat partea, va fi scoasa din proiect sau implementata simplificat de ceilalti; ***
@@ -114,3 +117,21 @@
 
 /*
 *** // STAGI DE EXECUTARE PROIECT // ***
+
+
+
+
+
+
+
+
+
+
+
+########################################## *EVALUARE IN FUNCTIE DE CONTRIBUTIE ##########################################
+
+
+
+
+
+########################################## EVALUARE IN FUNCTIE DE CONTRIBUTIE* ##########################################
