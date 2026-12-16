@@ -25,23 +25,6 @@ extern "C" void SysTick_Handler(void)
     HAL_IncTick();
 }
 
-void MEMORIE_RFID_TEST(Memorie_RFID& memorieRFID)
-{
-    
-}
-
-void test_servo_leds(Buzzer &buzz, Servo &servo)
-{
-
-    buzz.beep(100);
-    HAL_Delay(500);
-    buzz.stop();
-
-
-    // Breakpoint;
-    __NOP();
-}
-
 int main(void) 
 { 
     HAL_Init();
@@ -59,9 +42,7 @@ int main(void)
     
     while (true) 
     {
-        //MEMORIE_RFID_TEST(mem_mfrc522);
-
-        HAL_Delay(2000);
+        
     } 
     
 } 
