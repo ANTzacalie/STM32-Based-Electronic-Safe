@@ -10,8 +10,6 @@
 #include <servo.h>
 #include <GpioUtil.h> // ?
 
-
-
 /*
  - Handler pentru intreruperea SysTick.
  - HAL_IncTick() incrementeaza contorul HAL
@@ -42,7 +40,14 @@ int main(void)
     
     while (true) 
     {
+        keypad.update();
+
+        HAL_Delay(100);
         
+        volatile char caracter_citit = keypad.getKey();
+        
+
+        __NOP();
     } 
     
 } 

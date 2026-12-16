@@ -82,11 +82,12 @@
 
         -> Clasa buzzer.h nu este deloc in conformitate cu ce ar trebui sa fie real, exista un singur buzzer, de ce mai facem configuratia unui port si pin la initializare, de ce exista init() si update 
         daca ele sunt apeluri in secventa, cand vrem un bip sau un anumit bip de alarma(ton) va fi o intrerupere pentru asta;
+        Tot la buzzer, nu exista TON, in periferice_registri_pini este specificat folosirea TIM3, deoarece asta este un buzzer pasiv, nu activ!;
 
         -> Clasa servo.h nu are metoda de comanda a microservoului, testare doar pe partea de initializare a perifericelor;
-        -> TEST buzzer si leduri reusit;
+        -> TEST buzzer(partial) si leduri reusit;
 
-        {TESTARE, Antonio, partea lui Vlad} -> 
+        {TESTARE, Antonio, partea lui Vlad} -> KEYPAD complet functional;
             
 
 
