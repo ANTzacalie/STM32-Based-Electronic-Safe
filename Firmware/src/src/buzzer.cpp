@@ -5,6 +5,7 @@ Buzzer::Buzzer(GPIO_TypeDef* port, uint16_t pin)
     : port_(port), pin_(pin), mode_(IDLE), outputOn_(false),
       onMs_(0), offMs_(0), lastChangeMs_(0)
 {
+    init();
 }
 
 // Configureaza pinul ca iesire catre baza tranzistorului, buzzer oprit.

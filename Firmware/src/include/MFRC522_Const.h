@@ -243,6 +243,29 @@ namespace MFRC522_Const
     constexpr uint32_t RF_ResetDelayMs = 50U;
 
     constexpr uint8_t FIFO_Capacity = 64;
+
+    //////////////////////////////////////////////////////
+    // CONSTANTE CARD_RFID 
+    //////////////////////////////////////////////////////
+
+    // Valoarea SAK acceptata pentru cardurile MIFARE Classic 1K;
+    static constexpr uint8_t SAK_MIFARE_Classic_1K = 0x08U;
+
+    // Cascade Tag, indica existenta unui nivel UID suplimentar;
+    static constexpr uint8_t PICC_CT = 0x88U;
+
+    // Sectorul utilizat pentru autentificarea seifului;
+    static constexpr uint8_t SectorRFID = 1U;
+
+    // Primul bloc de date din sectorul 1;
+    static constexpr uint8_t BlocCredential = 4U;
+
+    // Cheia implicita a unui card MIFARE Classic nepersonalizat;
+    static constexpr uint8_t KeyA_Default[6] = {
+        0xFF, 0xFF, 0xFF,
+        0xFF, 0xFF, 0xFF
+    };
+
 }
 
 #endif

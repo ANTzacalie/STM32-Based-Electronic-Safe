@@ -5,6 +5,7 @@
 Led::Led(GPIO_TypeDef* port, uint16_t pin)
     : port_(port), pin_(pin), blinking_(false), halfPeriodMs_(0), lastToggleMs_(0)
 {
+    init();
 }
 
 // Configureaza pinul ca iesire push-pull si porneste cu LED-ul stins.

@@ -6,6 +6,7 @@ static const uint32_t SERVO_MAX_PULSE_US = 2000;
 
 Servo::Servo() : htim_()
 {
+    init();
 }
 
 /*

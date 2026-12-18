@@ -55,6 +55,8 @@ Keypad::Keypad()
     for (uint8_t i = 0; i < KEYPAD_BUFFER_SIZE; ++i) {
         keyBuffer_[i] = KEYPAD_NO_KEY;
     }
+
+    begin();
 }
 
 void Keypad::begin() {

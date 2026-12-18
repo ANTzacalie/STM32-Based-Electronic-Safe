@@ -13,7 +13,7 @@ public:
     WARNING
     EXISTA UN SINGUR BUZZER, ce cauta port/pin in initializarea lui?
 */
-    Buzzer(GPIO_TypeDef* port, uint16_t pin);
+    Buzzer(GPIO_TypeDef* port = GPIOB, uint16_t pin = GPIO_PIN_0);
 
     void init();
     void beep(uint32_t durationMs);                  // un singur bip

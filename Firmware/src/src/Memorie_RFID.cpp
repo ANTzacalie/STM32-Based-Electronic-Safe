@@ -551,3 +551,91 @@ uint8_t Memorie_RFID::incarcaDateCard(DateCardRFID &dateCard)
 
     return 1;
 }
+
+/*
+  Genereaza un buffer de octeti pseudoaleatorii;
+ 
+  - Folosim seed-ul configurat la programarea MCU;
+  - Combinam seed-ul cu timpul scurs de la pornire;
+  - Initializam generatorul o singura data per obiect;
+ 
+  Returneaza 1 la succes, 0 la eroare;
+*/
+uint8_t Memorie_RFID::genereazaDateAleatorii(uint8_t *date, uint16_t lungime)
+{
+    // Verificam pointerul catre buffer;
+    if (date == nullptr)
+    {
+        setEroare(RFID_MEM_ERR::PointerInvalid);
+        return 0;
+    }
+
+    // Verificam lungimea solicitata;
+    if (lungime == 0)
+    {
+        setEroare(RFID_MEM_ERR::LungimeInvalida);
+        return 0;
+    }
+
+    // Initializam generatorul la prima solicitare;
+    if (!generatorInitializat)
+    {
+        // Combinam seed-ul individual cu timpul curent;
+        uint32_t seed = RANDOM_SEED ^ HAL_GetTick();
+
+        // Initializam generatorul pseudoaleatoriu;
+        srand(seed);
+
+        // Evitam reinitializarea la fiecare apel;
+        generatorInitializat = true;
+    }
+
+    // Generam cate un octet pseudoaleatoriu;
+    for (uint16_t i = 0; i < lungime; i++)
+    {
+        // Extragem ultimii 8 biti din rezultatul rand();
+        date[i] = static_cast<uint8_t>(rand() & 0xFFU);
+    }
+
+    setEroare(RFID_MEM_ERR::NicioEroare);
+    return 1;
+}
+
+/*
+    Genereaza o cheie Key A de 6 octeti (48 biti);
+*/
+uint8_t Memorie_RFID::genereazaKeyA(uint8_t keyA[RFID_KEY_SIZE])
+{
+    return genereazaDateAleatorii(keyA, RFID_KEY_SIZE);
+}
+
+/*
+    Genereaza un credential de 16 octeti (128 biti);
+*/
+uint8_t Memorie_RFID::genereazaCredential(uint8_t credential[RFID_CREDENTIAL_SIZE])
+{
+    return genereazaDateAleatorii(credential, RFID_CREDENTIAL_SIZE);
+}
+
+/*
+    - Executa toate operatiile necesare generari date card; 
+*/
+uint8_t Memorie_RFID::genereazaDateCard(DateCardRFID &dateCard)
+{
+    // Generam cheia Key A de 6 octeti;
+    if (!genereazaKeyA(dateCard.keyA))
+    {
+        return 0;
+    }
+
+    // Generam datele de verificare de 16 octeti;
+    if (!genereazaCredential(dateCard.credential))
+    {
+        return 0;
+    }
+
+    // Generarea datelor a fost realizata cu succes;
+    setEroare(RFID_MEM_ERR::NicioEroare);
+
+    return 1;
+}

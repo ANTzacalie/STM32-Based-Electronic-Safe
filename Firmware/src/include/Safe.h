@@ -31,6 +31,8 @@ class Safe {
         // Gestionarea erorilor HAL Flash;
         memory_handleError memoryError;
 
+        // PAGINA 126 din Flash este alocata pentru memorarea var initializare;
+
     protected:
 
 };

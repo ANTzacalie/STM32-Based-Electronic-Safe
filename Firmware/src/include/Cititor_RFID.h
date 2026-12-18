@@ -2,16 +2,16 @@
 #ifndef CITITOR_RFID_H
 #define CITITOR_RFID_H
 
-// libraria HAL pentru familia STM32F100+ 
+// libraria HAL pentru familia STM32F100+
 #include "stm32f1xx_hal.h"
+#include <Memorie_RFID.h>
 #include <stdint.h>
-
+#include <cstring>
 
 /*
  - O clasa enumerare pentru identificarea erorilor RFID.
  - Fiecare valoare reprezinta o situatie care poate aparea in timpul functionarii cititorului.
 */
-
 enum class EroareRFID : uint8_t
 {
     NicioEroare = 0,       // RFID: Functionare normala.
@@ -34,7 +34,7 @@ enum class EroareRFID : uint8_t
   si autentificarea cardurilor MIFARE Classic 1K.
   #PROCEDURA DE IDENTIFICARE: REQA(card detection) → ATQA(raspunde reqa cu TypA activation info) → ANTICOLLISION → UID → SELECT;
 
-  Ce trebuie sa faca in final:
+  Ce trebuie sa faca:
   - Verifica daca un card este autorizat. 
     Returneaza:
      1 - Card autorizat.
@@ -42,7 +42,6 @@ enum class EroareRFID : uint8_t
   - Adauga un nou card, inlocuindul pe cel vechi in memeorie si rescrie KEY_A pe cardul nou;
     
 */
-
 class Cititor_RFID {
 
     public:
@@ -55,8 +54,8 @@ class Cititor_RFID {
       */
       Cititor_RFID();
 
-      uint8_t stocareCard();
       uint8_t verificaCard();
+      uint8_t stocareCard();
 
       // Returneaza ultima eroare inregistrata
       EroareRFID getUltimaEroare() const {
@@ -155,39 +154,52 @@ class Cititor_RFID {
 
     private:
 
-      // Initializeaza circuitul RF de 13,56 Mhz, mai multe in .cpp;
-      bool activareAntena();        
-      /*
-        - Citeste un registru intern al MFRC522 prin SPI
-          Are doi paramatrii:
-            1. Adresa registrului;
-            2. Variabila in care salvam rezultatul;
-      */        
-      bool citireRegistru(uint8_t reg, uint8_t &val);
-        
-      // initializare pini prin HAl;
-      void initializarePini();
+        // Gestioneaza datele persistente ale cardului autorizat,
+        // inclusiv generarea cheilor si a datelor de verificare;
+        Memorie_RFID memorieRFID;
 
-      // Structura speciala definita in HAL, care contine info necesare administrari SPI;
-      // Handle HAL pentru perifericul SPI si starea comunicatiei cu modulul MRFC522;
-      SPI_HandleTypeDef hspi1 = {};
+        // instanta eroare cu ultima eroare = 0 (default)
+        EroareRFID ultimaEroare = EroareRFID::NicioEroare;
 
-      // initializare spi1 prin HAL;
-      void initializareSPI();
+        // Structura speciala definita in HAL, care contine info necesare administrari SPI;
+        // Handle HAL pentru perifericul SPI si starea comunicatiei cu modulul MRFC522;
+        SPI_HandleTypeDef hspi1 = {};
 
-      // instanta eroare cu ultima eroare = 0 (default)
-      EroareRFID ultimaEroare = EroareRFID::NicioEroare;
+        // Initializeaza circuitul RF de 13,56 Mhz, mai multe in .cpp;
+        bool activareAntena();
+        /*
+          - Citeste un registru intern al MFRC522 prin SPI
+            Are doi paramatrii:
+              1. Adresa registrului;
+              2. Variabila in care salvam rezultatul;
+        */
+        bool citireRegistru(uint8_t reg, uint8_t &val);
 
-      // Inregistreaza o eroare noua, folosita doar de clasa intern;
-      void setEroare(EroareRFID eroare);
+        // initializare pini prin HAl;
+        void initializarePini();
 
-      // Scrie un octet intr-un registru MFRC522.
-      bool scriereRegistru(uint8_t registru, uint8_t valoare);
+        // initializare spi1 prin HAL;
+        void initializareSPI();
 
-      /*
-        - Transmite un cadru complet catre card si verifica raspunsul ACK de 4 biti;
-      */
-      bool transmite_cu_ack(const uint8_t *date, uint8_t lungime);
+        // Inregistreaza o eroare noua, folosita doar de clasa intern;
+        void setEroare(EroareRFID eroare);
+
+        // Scrie un octet intr-un registru MFRC522 prin SPI.
+        bool scriereRegistru(uint8_t registru, uint8_t valoare);
+
+        /*
+          - Transmite un cadru complet catre card si verifica raspunsul ACK de 4 biti;
+        */
+        bool transmite_cu_ack(const uint8_t *date, uint8_t lungime);
+
+        /*
+           Detecteaza si selecteaza un card MIFARE Classic 1K;
+           Accepta doar carduri cu UID de 4 octeti;
+        */
+        uint8_t selecteazaCard1K(uint8_t uid[RFID_UID_SIZE]);
+
+        // Inchide sesiunea RFID si pastreaza eroarea care a cauzat esecul;
+        uint8_t inchideSesiuneCuEroare(EroareRFID eroare);
 
     protected:
 

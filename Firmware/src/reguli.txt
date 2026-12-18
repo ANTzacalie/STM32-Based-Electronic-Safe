@@ -17,6 +17,13 @@
 
 #fara testare minima -> nu sa executat procedura de la regula nr 5;
 
+**** Impartirea proiectului ***************************************************************
+* 1. Vlad -> Keypadul {INPUT, AUTH, CONTROL}                                              *
+* 2. Alex -> Logica led, buzzer si Servo {AUTH(WARNING), CONTROL, TIMER}                  *
+* 3. Mario -> Display {AFISAJ, STORAGE, SETTINGS}                                         * 
+* 4. Antonio -> RFID / Alimentare / General {AUTH, VDD, STORAGE, GENERAL, DEBUG, CIRCUIT} *
+*******************************************************************************************
+
 *** // STAGI EXECUTARE PROIECT // ***
 /*
 
@@ -27,7 +34,7 @@
         - Vlad & Alex -> NIMIC;
 
     [1 noiembrie 2026]
-    Saptamana 1:
+    Saptamana -:
         - Antonio -> 
                      - Realizare montaj fizic pe breadboard, realizare montaj incarcator+ridicator pentru alimentarea circuitului;
                      - Implementare clasele Cititor_RFID, Memorie_RFID, memory_handleError, (declarare doar) Safe; 
@@ -89,8 +96,6 @@
 
         {TESTARE, Antonio, partea lui Vlad} -> KEYPAD complet functional;
             
-
-
     [15 decembrie 2026]
     Saptamana 7:
 

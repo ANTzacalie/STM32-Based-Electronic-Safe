@@ -4,6 +4,7 @@
 #include <memory_handleError.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h> // rand() si srand();
 #include <stm32f1xx_hal.h>
 #include <stm32f1xx_hal_crc.h>
 
@@ -132,6 +133,12 @@ class Memorie_RFID
         }
 
         /*
+         - Genereaza datele necesare inregistrarii unui card RFID;
+         - Completeaza campurile Key A si credential din structura primita;
+        */
+        uint8_t genereazaDateCard(DateCardRFID &dateCard);
+
+        /*
             - Verifica daca pagina flash rezervata este complet stearsa(contine doar 0xFF);
                 => 1 - Pagina este goala;
                 => 0 - exista date in pagina;
@@ -150,6 +157,12 @@ class Memorie_RFID
 
         // Calculeaza CRC32 pentru structura RFID;
         uint8_t calculeazaCRC32(const DateCardRFID &dateCard, uint32_t &rezultatCRC);
+
+        // Salveaza configuratia unui card RFID in memoria Flash;
+        uint8_t salveazaDateCard(const DateCardRFID &dateCard);
+
+        // Citeste si valideaza configuratia RFID din memoria Flash;
+        uint8_t incarcaDateCard(DateCardRFID &dateCard);
 
     private:
 
@@ -181,11 +194,20 @@ class Memorie_RFID
         // Verifica integritatea si validitatea structurii RFID;
         uint8_t valideazaDateCard(const DateCardRFID &dateCard);
 
-        // Salveaza configuratia unui card RFID in memoria Flash;
-        uint8_t salveazaDateCard(const DateCardRFID &dateCard);
+        // Genereaza octeti aleatorii pentru configuratia RFID;
+        uint8_t genereazaDateAleatorii(uint8_t *date, uint16_t lungime);
 
-        // Citeste si valideaza configuratia RFID din memoria Flash;
-        uint8_t incarcaDateCard(DateCardRFID &dateCard);
+        // Genereaza o noua cheie Key A;
+        uint8_t genereazaKeyA(uint8_t keyA[RFID_KEY_SIZE]);
+
+        // Genereaza un nou credential RFID;
+        uint8_t genereazaCredential(uint8_t credential[RFID_CREDENTIAL_SIZE]);
+
+        // Seed individual configurat la programarea microcontrollerului;
+        static constexpr uint32_t RANDOM_SEED = 0xA73F91C2U;
+
+        // Retinem daca generatorul a fost deja initializat;
+        bool generatorInitializat = false;
 
     protected:
     
