@@ -1,12 +1,16 @@
 #include <Safe.h>
-
+#include <string.h>
 
 Safe::Safe() 
 {
-    if(sys_clk_config())
+    strcpy(parola, PAROLA_DEFAULT);
+    parola_schimbata = false;
+    
+    if(!sys_clk_config())
     {
         /// de adaugat error_handle;
     }
+    flash_incarca();
 }
 
 bool Safe::sys_clk_config()
@@ -56,4 +60,88 @@ bool Safe::sys_clk_config()
     }
 
     return true;
+}
+
+void Safe::flash_incarca() // citim datele din Flash
+{
+    DateSeif* date = (DateSeif*) FLASH_PAGINA;
+
+    // daca primul caracter nu e 0xFF, inseamna ca in flash avem datele noastre
+    if(date->parola[0] != 0xFF)
+    {
+        strcpy(parola, date->parola);
+        parola_schimbata = date->schimbata;
+    }
+}
+
+
+bool Safe::flash_salveaza() // scriem datele in Flash
+{
+    DateSeif date;
+
+    strcpy(date.parola, parola);
+    date.schimbata = parola_schimbata ? 1 : 0;
+
+    HAL_FLASH_Unlock();
+
+    FLASH_EraseInitTypeDef erase = {};
+    erase.TypeErase = FLASH_TYPEERASE_PAGES;
+    erase.PageAddress = FLASH_PAGINA;
+    erase.NbPages = 1;
+
+    uint32_t eroare = 0;
+
+    if(HAL_FLASHEx_Erase(&erase, &eroare) != HAL_OK)
+    {
+        HAL_FLASH_Lock();
+        return false;
+    }
+
+    uint16_t* p = (uint16_t*) &date;
+    uint32_t adresa = FLASH_PAGINA;
+
+    for(uint32_t i = 0; i < sizeof(DateSeif) / 2; i++)
+    {
+        if(HAL_FLASH_Program(FLASH_TYPEPROGRAM_HALFWORD, adresa, p[i]) != HAL_OK)
+        {
+            HAL_FLASH_Lock();
+            return false;
+        }
+        adresa += 2;
+    }
+
+    HAL_FLASH_Lock();
+    return true;
+}
+
+
+bool Safe::verifica_parola(const char* parola_introdusa)  // verifica parola
+{
+    if(strcmp(parola, parola_introdusa) == 0)
+    {
+        return true;
+    }
+    return false;
+}
+
+
+bool Safe::schimba_parola(const char* parola_veche, const char* parola_noua) // schimba parola
+{
+    if(!verifica_parola(parola_veche))
+    {
+        return false;
+    }
+
+    strncpy(parola, parola_noua, PAROLA_LUNGIME);
+    parola[PAROLA_LUNGIME] = '\0';
+
+    parola_schimbata = true;
+
+    return flash_salveaza();
+}
+
+
+bool Safe::este_parola_default() // verifica dac parola este cea default
+{
+    return !parola_schimbata;
 }
