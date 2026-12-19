@@ -309,8 +309,11 @@ uint8_t Cititor_RFID::citesteVersiune()
 */
 uint8_t Cititor_RFID::stocareCard()
 {
-    // Structura care va contine toate datele cardului autorizat;
+    // Structura care va contine toate datele noului card autorizat;
     DateCardRFID dateCard = {};
+
+    // Structura pentru recuperarea configuratiei RFID existente;
+    DateCardRFID dateCardVechi = {};
 
     // Buffer pentru verificarea datelor scrise pe card;
     uint8_t dateVerificare[RFID_CREDENTIAL_SIZE] = {0};
@@ -318,19 +321,11 @@ uint8_t Cititor_RFID::stocareCard()
     // Buffer pentru verificarea UID-ului dupa resetarea sesiunii;
     uint8_t uidVerificare[RFID_UID_SIZE] = {0};
 
-    /*
-        - ETAPA 1:
-        - Verificam daca exista deja o configuratie RFID in Flash;
-        - Temporar nu permitem suprascrierea unui card existent;
-    */
-    if (!memorieRFID.paginaEsteGoala())
-    {
-        setEroare(EroareRFID::EroareFlash);
-        return 0;
-    }
+    // Initial incercam autentificarea cu cheia implicita;
+    const uint8_t *cheieCurenta = KeyA_Default;
 
     /*
-        - ETAPA 2:
+        - ETAPA 1:
         - Detectam si selectam cardul MIFARE Classic 1K;
         - Memoram UID-ul direct in structura dateCard;
     */
@@ -340,17 +335,87 @@ uint8_t Cititor_RFID::stocareCard()
     }
 
     /*
-        - ETAPA 3:
-        - Verificam daca putem accesa sectorul 1 folosind
-          cheia implicita a cardului MIFARE Classic;
+        - ETAPA 2:
+        - Incercam autentificarea sectorului 1 utilizand
+          cheia implicita MIFARE Classic;
+
+        - Daca autentificarea esueaza, incercam recuperarea
+          cheii existente din memoria Flash;
     */
-    if (!autentificaBlocKeyA(BlocCredential, KeyA_Default, dateCard.uid))
+    if (!autentificaBlocKeyA(BlocCredential, cheieCurenta, dateCard.uid))
     {
-        return inchideSesiuneCuEroare(getUltimaEroare());
+        // Retinem eroarea primei incercari de autentificare;
+        EroareRFID eroareInitiala = getUltimaEroare();
+
+        // Nu continuam daca a aparut o eroare de comunicatie SPI;
+        if (eroareInitiala == EroareRFID::EroareSPI)
+        {
+            return inchideSesiuneCuEroare(eroareInitiala);
+        }
+
+        // Resetam sesiunea dupa autentificarea esuata;
+        if (!resetareSesiuneRFID())
+        {
+            return 0;
+        }
+
+        // Verificam daca exista o configuratie RFID in Flash;
+        if (memorieRFID.paginaEsteGoala())
+        {
+            setEroare(EroareRFID::AutentificareEsuata);
+            return 0;
+        }
+
+        // Recuperam configuratia cardului inregistrat anterior;
+        if (!memorieRFID.incarcaDateCard(dateCardVechi))
+        {
+            setEroare(EroareRFID::EroareFlash);
+            return 0;
+        }
+
+        /*
+            - Verificam daca UID-ul cardului prezentat coincide
+              cu UID-ul cardului inregistrat anterior;
+
+            - Evitam utilizarea cheii memorate pentru un card diferit;
+        */
+        if (std::memcmp(dateCard.uid, dateCardVechi.uid,
+                        RFID_UID_SIZE) != 0)
+        {
+            setEroare(EroareRFID::CardNeautorizat);
+            return 0;
+        }
+
+        // Detectam si selectam din nou cardul;
+        if (!selecteazaCard1K(uidVerificare))
+        {
+            return inchideSesiuneCuEroare(getUltimaEroare());
+        }
+
+        // Verificam daca utilizatorul nu a schimbat cardul;
+        if (std::memcmp(dateCard.uid, uidVerificare,
+                        RFID_UID_SIZE) != 0)
+        {
+            return inchideSesiuneCuEroare(EroareRFID::CardNeautorizat);
+        }
+
+        // Utilizam cheia recuperata din memoria Flash;
+        cheieCurenta = dateCardVechi.keyA;
+
+        /*
+            - Incercam din nou autentificarea sectorului 1;
+            - Daca esueaza si aceasta autentificare,
+              oprim procedura de inregistrare;
+        */
+        if (!autentificaBlocKeyA(BlocCredential, cheieCurenta,
+                                 dateCard.uid))
+        {
+            return inchideSesiuneCuEroare(getUltimaEroare());
+        }
     }
 
     /*
-        - ETAPA 4:
+        - ETAPA 3:
         - Generam noua cheie Key A de 6 octeti;
         - Generam credential de 16 octeti;
         - Ambele operatii sunt gestionate de Memorie_RFID;
@@ -361,11 +426,30 @@ uint8_t Cititor_RFID::stocareCard()
     }
 
     /*
+        - ETAPA 4:
+        - Daca exista o configuratie anterioara,
+          verificam integritatea acesteia inainte de stergere;
+        - Pregatim pagina Flash pentru noua configuratie;
+    */
+    if (!memorieRFID.paginaEsteGoala())
+    {
+        // Verificam configuratia existenta inainte de stergere;
+        if (!memorieRFID.incarcaDateCard(dateCardVechi))
+        {
+            return inchideSesiuneCuEroare(EroareRFID::EroareFlash);
+        }
+
+        // Stergem exclusiv pagina rezervata RFID;
+        if (!memorieRFID.stergePaginaRez_RFID())
+        {
+            return inchideSesiuneCuEroare(EroareRFID::EroareFlash);
+        }
+    }
+
+    /*
         - ETAPA 5:
-        - Salvam configuratia in memoria Flash;
-        - Salvarea se realizeaza inaintea modificarii Key A,
-          pentru a permite recuperarea cheii in cazul unei
-          intreruperi neasteptate a alimentarii;
+        - Salvam noua configuratie in memoria Flash;
+        - Salvarea se realizeaza inaintea modificarii Key A;
     */
     if (!memorieRFID.salveazaDateCard(dateCard))
     {
@@ -375,7 +459,7 @@ uint8_t Cititor_RFID::stocareCard()
     /*
         - ETAPA 6:
         - Scriem credential in blocul 4 din sectorul 1;
-        - Sesiunea Crypto1 este activa cu cheia implicita;
+        - Sesiunea Crypto1 este activa cu cheia curenta;
     */
     if (!scrieBloc(BlocCredential, dateCard.credential))
     {
@@ -392,7 +476,8 @@ uint8_t Cititor_RFID::stocareCard()
         - Comparam cei 16 octeti generati cu cei cititi de pe card;
         - memcmp() returneaza 0 daca bufferele sunt identice;
     */
-    if (std::memcmp(dateCard.credential, dateVerificare, RFID_CREDENTIAL_SIZE) != 0)
+    if (std::memcmp(dateCard.credential, dateVerificare,
+                    RFID_CREDENTIAL_SIZE) != 0)
     {
         return inchideSesiuneCuEroare(EroareRFID::EroareScriere);
     }
@@ -413,23 +498,23 @@ uint8_t Cititor_RFID::stocareCard()
         return inchideSesiuneCuEroare(getUltimaEroare());
     }
 
-    /*
-        - Verificam daca utilizatorul nu a schimbat cardul
-          in timpul resetarii sesiunii RFID;
-    */
-    if (std::memcmp(dateCard.uid, uidVerificare, RFID_UID_SIZE) != 0)
+    // Verificam daca utilizatorul nu a schimbat cardul;
+    if (std::memcmp(dateCard.uid, uidVerificare,
+                    RFID_UID_SIZE) != 0)
     {
         return inchideSesiuneCuEroare(EroareRFID::CardNeautorizat);
     }
 
     /*
         - ETAPA 8:
-        - Inlocuim cheia implicita a sectorului 1 cu noua
+        - Inlocuim cheia curenta a sectorului 1 cu noua
           cheie generata de microcontroler;
-        - Metoda modificaKeyA() realizeaza intern autentificarea
-          cu cheia veche si modificarea Sector Trailer;
+
+        - cheieCurenta poate reprezenta cheia implicita
+          sau cheia recuperata anterior din Flash;
     */
-    if (!modificaKeyA(SectorRFID, dateCard.uid, KeyA_Default, dateCard.keyA))
+    if (!modificaKeyA(SectorRFID, dateCard.uid,
+                      cheieCurenta, dateCard.keyA))
     {
         return inchideSesiuneCuEroare(getUltimaEroare());
     }
@@ -451,13 +536,15 @@ uint8_t Cititor_RFID::stocareCard()
     }
 
     // Verificam din nou identitatea cardului;
-    if (std::memcmp(dateCard.uid, uidVerificare, RFID_UID_SIZE) != 0)
+    if (std::memcmp(dateCard.uid, uidVerificare,
+                    RFID_UID_SIZE) != 0)
     {
         return inchideSesiuneCuEroare(EroareRFID::CardNeautorizat);
     }
 
     // Autentificam sectorul 1 folosind noua cheie Key A;
-    if (!autentificaBlocKeyA(BlocCredential, dateCard.keyA, dateCard.uid))
+    if (!autentificaBlocKeyA(BlocCredential, dateCard.keyA,
+                             dateCard.uid))
     {
         return inchideSesiuneCuEroare(getUltimaEroare());
     }
@@ -468,11 +555,9 @@ uint8_t Cititor_RFID::stocareCard()
         return inchideSesiuneCuEroare(getUltimaEroare());
     }
 
-    /*
-        - Verificam daca datele citite de pe card corespund
-          datelor generate si salvate anterior in Flash;
-    */
-    if (std::memcmp(dateCard.credential, dateVerificare, RFID_CREDENTIAL_SIZE) != 0)
+    // Verificam integritatea datelor de autentificare;
+    if (std::memcmp(dateCard.credential, dateVerificare,
+                    RFID_CREDENTIAL_SIZE) != 0)
     {
         return inchideSesiuneCuEroare(EroareRFID::EroareCitire);
     }

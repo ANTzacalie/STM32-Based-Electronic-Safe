@@ -1,6 +1,99 @@
 /// TESTE MFRC522 PENTRU CARTELA/TAG MIFARE 1k //
 
+TEST-03 19 decembrie 2026
 
+
+void TEST_VER(Cititor_RFID& cititor_mfrc522, Memorie_RFID& memorieRFID)
+{
+
+    // Permitem stabilizarea modulului RFID;
+    HAL_Delay(100);
+
+    // Structura pentru inspectarea configuratiei RFID din Flash;
+    DateCardRFID dateCard = {};
+
+    // Verificam existenta si integritatea configuratiei RFID;
+    volatile uint8_t dateIncarcate = memorieRFID.incarcaDateCard(dateCard);
+
+    // Retinem eventualele erori de memorie;
+    volatile RFID_MEM_ERR eroareMemorie = memorieRFID.getUltimaEroare();
+
+    // Contorizam rezultatele verificarilor;
+    volatile uint32_t verificariReusite = 0;
+    volatile uint32_t verificariEsuate = 0;
+
+    // ############ TEST ############# //
+    while (true)
+    {
+        // Executam procedura completa de autentificare RFID;
+        volatile uint8_t cardAutorizat = cititor_mfrc522.verificaCard();
+
+        // Retinem rezultatul verificarii;
+        volatile EroareRFID eroareVerificare = cititor_mfrc522.getUltimaEroare();
+
+        // Contorizam autentificarile reusite si esuate;
+        if (cardAutorizat == 1)
+        {
+            verificariReusite++;
+        }
+        else
+        {
+            // Include si situatiile in care nu exista card;
+            verificariEsuate++;
+        }
+
+        __NOP();
+
+        // Intervalul;
+        HAL_Delay(500);
+    }
+
+}
+
+TEST-02 19 decembrie 2026
+
+void TEST_ADD(Cititor_RFID &cititor_mfrc522, Memorie_RFID &memorieRFID)
+{
+
+    // Verificam daca pagina Flash este goala inainte de inregistrare;
+    volatile uint8_t paginaGoalaInitial = memorieRFID.paginaEsteGoala();
+
+    // Asteptam pozitionarea cardului pe cititor;
+    HAL_Delay(300);
+
+    // Executam procedura completa de inregistrare a cardului;
+    volatile uint8_t cardInregistrat = cititor_mfrc522.stocareCard();
+
+    // Retinem eventualele erori aparute la inregistrare;
+    volatile EroareRFID eroareInregistrare = cititor_mfrc522.getUltimaEroare();
+
+    // Verificam starea paginii Flash dupa inregistrare;
+    volatile uint8_t paginaGoalaFinal = memorieRFID.paginaEsteGoala();
+
+    // Structura pentru verificarea datelor salvate in Flash;
+    DateCardRFID dateCard = {};
+
+    // Recitim configuratia RFID si verificam integritatea acesteia;
+    volatile uint8_t dateIncarcate = memorieRFID.incarcaDateCard(dateCard);
+
+    // Retinem eventualele erori aparute la citirea memoriei;
+    volatile RFID_MEM_ERR eroareMemorie = memorieRFID.getUltimaEroare();
+
+    // Oprim repetarea procedurii de inregistrare;
+    __NOP();
+
+}
+
+TEST-01 19 decembrie 2026
+
+   // Stergem exclusiv pagina rezervata RFID;
+    volatile uint8_t stearsa = mem_rfid.stergePaginaRez_RFID();
+
+    // Verificam daca pagina contine exclusiv 0xFF;
+    volatile uint8_t goala = mem_rfid.paginaEsteGoala();
+
+    // Verificam eventualele erori;
+    volatile RFID_MEM_ERR eroare = mem_rfid.getUltimaEroare();
 
 
 
@@ -154,8 +247,6 @@ void MFRC522_RFID_INIT()
 } // TEST
 
 /////////////////////// MFRC522 RFID ///////////////////////
-
-
 
 TEST 22 nov 2026 1:08
 /////////////////////// MFRC522 RFID ///////////////////////

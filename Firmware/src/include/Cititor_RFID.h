@@ -54,7 +54,10 @@ class Cititor_RFID {
       */
       Cititor_RFID();
 
+      // Va citi din memoria Flash datele RFID existente si va folosi cititorul pentru autentificarea cartelei MIFARE Clasic 1k;
       uint8_t verificaCard();
+
+      // Va inregistra un nou card sau reinprospata unul, dupa care va salva in memoria Flash(daca este necesar) datele configurate;
       uint8_t stocareCard();
 
       // Returneaza ultima eroare inregistrata
