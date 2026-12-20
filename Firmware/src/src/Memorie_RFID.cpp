@@ -194,7 +194,7 @@ uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
         -  Parcurgem bufferul din 2 in 2 octeti, 
            deoarece memoria Flash se programeaza in unitati de 16 biti (half-word);
      */
-    for (uint16_t i = 0; i < lungime; i += 2)
+    for (uint32_t i = 0; i < lungime; i += 2)
     {
         // Primul octet ocupa bitii 7:0;
         uint16_t halfWord = static_cast<uint16_t>(date[i]);

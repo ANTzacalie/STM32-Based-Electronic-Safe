@@ -34,7 +34,7 @@ class Safe {
         
         /*
             - Configurarea ceasului microcontrollerului la 72Mhz prin HSE extern de 8Mhz si PLL;
-            - Conform datasheetul STM32F103CBT6;
+            - Conform datashet STM32F103CBT6;
         */
         // configureaza si activeaza ceasul microcontrollerului, folosind HSE si PLL;
         bool sys_clk_config();
