@@ -5,10 +5,15 @@ Safe::Safe()
 {
     strcpy(parola, PAROLA_DEFAULT);
     parola_schimbata = false;
+    contor_parola_incorecta = 0;
+    alarma = false;
+    blocat = false;
+    secunde_blocare = 0;
+    ultimaEroare = EroareSeif::NicioEroare;
     
     if(!sys_clk_config())
     {
-        /// de adaugat error_handle;
+        setEroare(EroareSeif::EroareCeas);
     }
     flash_incarca();
 }
@@ -62,16 +67,43 @@ bool Safe::sys_clk_config()
     return true;
 }
 
+uint16_t Safe::calculeaza_suma(const uint8_t* date, uint16_t lungime)
+{
+    uint16_t suma = 0;
+
+    for(uint16_t i = 0; i < lungime; i++)
+    {
+        suma = suma + date[i];
+    }
+
+    return suma;
+}
+
 void Safe::flash_incarca() // citim datele din Flash
 {
-    DateSeif* date = (DateSeif*) FLASH_PAGINA;
+        DateSeif* date = (DateSeif*) FLASH_PAGINA;
 
-    // daca primul caracter nu e 0xFF, inseamna ca in flash avem datele noastre
-    if(date->parola[0] != 0xFF)
-    {
+        if(date->magic != MAGIC_SEIF)
+        {
+            return;
+        }
+        uint16_t suma_salvata = date->suma_control;
+        date->suma_control = 0;
+        uint16_t suma_calculata = calculeaza_suma((uint8_t*) date, sizeof(DateSeif));
+        date->suma_control = suma_salvata;
+
+        if(suma_salvata != suma_calculata)
+        {
+            setEroare(EroareSeif::DateFlashInvalide);
+            return;
+        }
+
         strcpy(parola, date->parola);
-        parola_schimbata = date->schimbata;
-    }
+        parola_schimbata = (date->parola_schimbata != 0);
+        contor_parola_incorecta = date->contor_parola_incorecta;
+        alarma = (date->alarma != 0);
+        blocat = (date->blocat != 0);
+        secunde_blocare = date->secunde_blocare;
 }
 
 
@@ -79,10 +111,22 @@ bool Safe::flash_salveaza() // scriem datele in Flash
 {
     DateSeif date;
 
+    date.magic = MAGIC_SEIF;
     strcpy(date.parola, parola);
-    date.schimbata = parola_schimbata ? 1 : 0;
+    date.parola_schimbata = parola_schimbata ? 1 : 0;
+    date.contor_parola_incorecta = contor_parola_incorecta;
+    date.alarma = alarma ? 1 : 0;
+    date.blocat = blocat ? 1 : 0;
+    date.padding = 0;
+    date.secunde_blocare = secunde_blocare;
+    date.suma_control = 0;
+    date.suma_control = calculeaza_suma((uint8_t*) &date, sizeof(DateSeif));
 
-    HAL_FLASH_Unlock();
+    if(HAL_FLASH_Unlock() != HAL_OK)
+    {
+        setEroare(EroareSeif::EroareFlash);
+        return false;
+    }
 
     FLASH_EraseInitTypeDef erase = {};
     erase.TypeErase = FLASH_TYPEERASE_PAGES;
@@ -94,29 +138,61 @@ bool Safe::flash_salveaza() // scriem datele in Flash
     if(HAL_FLASHEx_Erase(&erase, &eroare) != HAL_OK)
     {
         HAL_FLASH_Lock();
+        setEroare(EroareSeif::EroareFlash);
         return false;
     }
 
     uint16_t* p = (uint16_t*) &date;
     uint32_t adresa = FLASH_PAGINA;
+    uint16_t nr_halfword = sizeof(DateSeif) / 2;
 
-    for(uint32_t i = 0; i < sizeof(DateSeif) / 2; i++)
+    for(uint16_t i = 0; i < nr_halfword; i++)
     {
         if(HAL_FLASH_Program(FLASH_TYPEPROGRAM_HALFWORD, adresa, p[i]) != HAL_OK)
         {
             HAL_FLASH_Lock();
+            setEroare(EroareSeif::EroareFlash);
             return false;
         }
         adresa += 2;
     }
 
     HAL_FLASH_Lock();
+    setEroare(EroareSeif::NicioEroare);
     return true;
 }
 
+bool Safe::parola_valida(const char* parola_de_verificat)
+{
+    if(parola_de_verificat == nullptr)
+    {
+        return false;
+    }
+
+    if(strlen(parola_de_verificat) != PAROLA_LUNGIME)
+    {
+        return false;
+    }
+
+    for(uint8_t i = 0; i < PAROLA_LUNGIME; i++)
+    {
+        if(parola_de_verificat[i] < '0' || parola_de_verificat[i] > '9')
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
 
 bool Safe::verifica_parola(const char* parola_introdusa)  // verifica parola
 {
+    if(parola_valida(parola_introdusa) == false)
+    {
+        setEroare(EroareSeif::ParolaInvalida);
+        return false;
+    }
+
     if(strcmp(parola, parola_introdusa) == 0)
     {
         return true;
@@ -127,8 +203,15 @@ bool Safe::verifica_parola(const char* parola_introdusa)  // verifica parola
 
 bool Safe::schimba_parola(const char* parola_veche, const char* parola_noua) // schimba parola
 {
-    if(!verifica_parola(parola_veche))
+    if(verifica_parola(parola_veche) == false)
     {
+        setEroare(EroareSeif::ParolaVecheGresita);
+        return false;
+    }
+
+    if(parola_valida(parola_noua) == false)
+    {
+        setEroare(EroareSeif::ParolaInvalida);
         return false;
     }
 
@@ -140,8 +223,103 @@ bool Safe::schimba_parola(const char* parola_veche, const char* parola_noua) // 
     return flash_salveaza();
 }
 
-
-bool Safe::este_parola_default() // verifica dac parola este cea default
+bool Safe::este_parola_default() // verifica daca parola este cea default
 {
     return !parola_schimbata;
 }
+
+uint8_t Safe::get_contor_parola()
+{
+    return contor_parola_incorecta;
+}
+
+void Safe::parola_gresita()
+{
+    if(contor_parola_incorecta < MAX_INCERCARI)
+    {
+        contor_parola_incorecta++;
+    }
+
+    if(contor_parola_incorecta >= MAX_INCERCARI)
+    {
+        alarma = true;
+        blocat = true;
+        secunde_blocare = TIMP_BLOCARE_SECUNDE;
+    }
+
+    flash_salveaza();
+}
+
+void Safe::parola_corecta()
+{
+    if(alarma == true || blocat == true)
+    {
+        alarma = false;
+        blocat = false;
+        secunde_blocare = 0;
+    }
+
+    contor_parola_incorecta = 0;
+    flash_salveaza();
+}
+
+bool Safe::este_alarma()
+{
+    return alarma;
+}
+
+
+void Safe::porneste_alarma()
+{
+    alarma = true;
+    flash_salveaza();
+}
+
+
+void Safe::opreste_alarma()
+{
+    alarma = false;
+    flash_salveaza();
+}
+
+
+bool Safe::este_blocat()
+{
+    return blocat;
+}
+
+
+uint16_t Safe::get_secunde_blocare()
+{
+    return secunde_blocare;
+}
+
+
+void Safe::actualizeaza_blocare(uint16_t secunde)
+{
+    if(secunde > TIMP_BLOCARE_SECUNDE)
+    {
+        secunde = TIMP_BLOCARE_SECUNDE;
+    }
+
+    secunde_blocare = secunde;
+
+    if(secunde == 0 && blocat == true)
+    {
+        blocat = false;
+        flash_salveaza();
+    }
+}
+
+
+EroareSeif Safe::getLastError()
+{
+    return ultimaEroare;
+}
+
+
+void Safe::setEroare(EroareSeif eroare)
+{
+    ultimaEroare = eroare;
+}
+
