@@ -4,7 +4,24 @@
 
 #include <stdint.h>
 
-#define MAX_TASKS 10
+/*
+    CUM FUNCTIONEAZA ACEST SCHEDULER COOPERATIV:
+    SysTick-la fiecare 1ms -> Contor tick++ -> scheduler_run() in main -> verifica si executa taskurile scadente;
+
+    LISTA DE FUNCTIONARE ORIENTATIVA!
+        Modul	        Mecanism 	    Perioadă orientativă
+
+        Keypad	        Scheduler	    10–20 ms
+        Battery	        Scheduler	    500–1000 ms
+        Display_SSD1306	Scheduler	    50–100 ms sau la schimbări
+        Cititor_RFID	Scheduler	    20–50 ms
+        Safe(*)	        Scheduler	    10–20 ms
+        Led	            Scheduler	    20–50 ms
+        Buzzer	        Timer hardware	TON-Generare independentă de scheduler
+        Servo	        PWM hardware	Generare independentă de scheduler
+*/
+
+#define MAX_TASKS 10 // Maximul necesar la acest moment;
 
 // Functie executata de scheduler;
 typedef void (*task_func_t)(void);
