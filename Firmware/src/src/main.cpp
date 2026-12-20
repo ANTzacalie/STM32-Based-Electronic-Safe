@@ -8,18 +8,22 @@
 #include <buzzer.h>
 #include <servo.h>
 #include <GpioUtil.h> // ?
+#include <scheduler.h>
 
 /*
+ - Handler pentru intreruperi gestionate de scheduler.h;
  - Handler pentru intreruperea SysTick.
  - HAL_IncTick() incrementeaza contorul HAL
  - utilizat de HAL_Delay() si de timeout-uri.
- - daca nu lam declara, HAL_Delay poate sa nu se mai termine niciodata
+ - daca nu lam declara, HAL_Delay poate sa nu se mai termine niciodata;
 
  - extern "C" permite identificarea corecta a functiei de catre codul startup.
 */
+
 extern "C" void SysTick_Handler(void)
 {
     HAL_IncTick();
+    scheduler_tick();
 }
 
 int main(void) 
@@ -37,9 +41,17 @@ int main(void)
     Buzzer buzz;
     Keypad keypad;
 
+    scheduler_init();
+
+    // Model de utilizare scheduler;
+    /*
+        scheduler_add(task_battery, 1000);
+        scheduler_add(task_keypad, 20);
+    */
+
     while (true) 
     {
-        
+        scheduler_run();
     } 
     
 } 
