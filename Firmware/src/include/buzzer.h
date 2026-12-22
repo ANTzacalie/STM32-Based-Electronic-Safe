@@ -1,36 +1,30 @@
-#pragma once
+#ifndef BUZZER_H
+#define BUZZER_H
+
 #include "stm32f1xx_hal.h"
 
-/*
-    Clasa Buzzer: buzzer activ de 5 V comandat prin tranzistor de pe un pin GPIO
-    (microcontrollerul nu poate alimenta buzzerul direct, vezi reguli.txt pct. 8).
-    Suporta un bip scurt si un sablon repetat, ambele non-blocante.
-*/
+// Buzzer pasiv pe PB0 (TIM3_CH3), comandat prin tranzistor.
 class Buzzer
 {
-public:
-/*
-    WARNING
-    EXISTA UN SINGUR BUZZER, ce cauta port/pin in initializarea lui?
-*/
-    Buzzer(GPIO_TypeDef* port = GPIOB, uint16_t pin = GPIO_PIN_0);
+    public:
+        Buzzer();
+        // Un singur bip, implicit la 2 kHz.
+        void beep(uint32_t durationMs, uint32_t frequencyHz = 2000);
+        // Repeta tonul si pauza pana la stop(). Pauza zero inseamna un singur bip.
+        void startPattern(uint32_t onMs, uint32_t offMs, uint32_t frequencyHz = 2000);
+        void stop();
+        void update(); // Schedulerul gestioneaza doar durata si pauzele.
 
-    void init();
-    void beep(uint32_t durationMs);                  // un singur bip
-    void startPattern(uint32_t onMs, uint32_t offMs);// bipuri repetate
-    void stop();
-    void update();                                   // se apeleaza periodic din main
+    private:
+        void initializarePWM();
+        void initializarePin();
+        void comandaTon(bool enabled);
 
-private:
-    enum Mode { IDLE, SINGLE, PATTERN };
-
-    void setOutput(bool enabled);
-
-    GPIO_TypeDef* port_;
-    uint16_t      pin_;
-    Mode          mode_;
-    bool          outputOn_;
-    uint32_t      onMs_;
-    uint32_t      offMs_;
-    uint32_t      lastChangeMs_;
+        TIM_HandleTypeDef htim3 = {};
+        uint32_t durataTonMs = 0;
+        uint32_t durataPauzaMs = 0;
+        uint32_t momentSchimbareMs = 0;
+        bool tonActiv = false;
 };
+
+#endif // BUZZER_H

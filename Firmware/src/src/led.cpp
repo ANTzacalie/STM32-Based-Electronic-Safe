@@ -1,71 +1,37 @@
-#include <led.h>
-#include <GpioUtil.h>
+#include "led.h"
+#include "stm32f1xx_hal.h"
 
-// Constructorul doar retine pinul; hardware-ul se configureaza in init().
-Led::Led(GPIO_TypeDef* port, uint16_t pin)
-    : port_(port), pin_(pin), blinking_(false), halfPeriodMs_(0), lastToggleMs_(0)
+Led::Led()
 {
-    init();
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+
+    // Ambele LED-uri pornesc stinse, PA8 verde si PA9 rosu.
+    stingeVerde();
+    stingeRosu();
+
+    GPIO_InitTypeDef GPIO_InitStruct = {};
+    GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 }
 
-// Configureaza pinul ca iesire push-pull si porneste cu LED-ul stins.
-void Led::init()
+void Led::aprindeRosu()
 {
-    GpioUtil_enableClock(port_);
-
-    GPIO_InitTypeDef gpio = {};
-    gpio.Pin   = pin_;
-    gpio.Mode  = GPIO_MODE_OUTPUT_PP;
-    gpio.Pull  = GPIO_NOPULL;
-    gpio.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(port_, &gpio);
-
-    off();
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_9, GPIO_PIN_SET);
 }
 
-// Aprinde LED-ul si opreste clipirea.
-void Led::on()
+void Led::stingeRosu()
 {
-    blinking_ = false;
-    HAL_GPIO_WritePin(port_, pin_, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_9, GPIO_PIN_RESET);
 }
 
-// Stinge LED-ul si opreste clipirea.
-void Led::off()
+void Led::aprindeVerde()
 {
-    blinking_ = false;
-    HAL_GPIO_WritePin(port_, pin_, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
 }
 
-/*
-
-    Nu inteleg scopul acestei metode, noi avem nevoie doar sa controlam led_verde si led_rosu pentru pornit/inchis;
-    REDUNDANT
-
-*/
-// Porneste clipirea; inversarea efectiva se face in update().
-void Led::startBlink(uint32_t periodMs)
+void Led::stingeVerde()
 {
-    blinking_     = true;
-    halfPeriodMs_ = periodMs / 2;
-    lastToggleMs_ = HAL_GetTick();
-}
-
-/*
-
-    Nu inteleg scopul acestei metode, noi avem nevoie doar sa controlam led_verde si led_rosu pentru pornit/inchis;
-    REDUNDANT
-
-*/
-// Inverseaza starea LED-ului cand a trecut jumatate de perioada (fara HAL_Delay).
-void Led::update()
-{
-    if (!blinking_) { return; }
-
-    uint32_t now = HAL_GetTick();
-    if (now - lastToggleMs_ >= halfPeriodMs_)
-    {
-        HAL_GPIO_TogglePin(port_, pin_);
-        lastToggleMs_ = now;
-    }
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
 }

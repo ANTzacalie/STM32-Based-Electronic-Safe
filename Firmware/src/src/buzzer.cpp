@@ -1,88 +1,96 @@
-#include <buzzer.h>
-#include <GpioUtil.h>
+#include "buzzer.h"
 
-Buzzer::Buzzer(GPIO_TypeDef* port, uint16_t pin)
-    : port_(port), pin_(pin), mode_(IDLE), outputOn_(false),
-      onMs_(0), offMs_(0), lastChangeMs_(0)
+Buzzer::Buzzer()
 {
-    init();
+    initializarePWM();
+    initializarePin();
 }
 
-// Configureaza pinul ca iesire catre baza tranzistorului, buzzer oprit.
-void Buzzer::init()
+void Buzzer::initializarePWM()
 {
-    GpioUtil_enableClock(port_);
+    __HAL_RCC_TIM3_CLK_ENABLE();
 
-    GPIO_InitTypeDef gpio = {};
-    gpio.Pin   = pin_;
-    gpio.Mode  = GPIO_MODE_OUTPUT_PP;
-    gpio.Pull  = GPIO_NOPULL;
-    gpio.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(port_, &gpio);
+    // APB1 /2 in Safe::sys_clk_config -> TIM3 la 72 MHz, un pas de 1 us.
+    htim3.Instance = TIM3;
+    htim3.Init.Prescaler = 71;
+    htim3.Init.Period = 499;
+    htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    HAL_TIM_PWM_Init(&htim3);
 
-    setOutput(false);
+    TIM_OC_InitTypeDef channel = {};
+    channel.OCMode = TIM_OCMODE_PWM1;
+    channel.OCPolarity = TIM_OCPOLARITY_HIGH;
+    channel.Pulse = 0;
+    HAL_TIM_PWM_ConfigChannel(&htim3, &channel, TIM_CHANNEL_3);
+    HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3);
 }
 
-// Scrie nivelul pe pin si retine starea curenta.
-void Buzzer::setOutput(bool enabled)
+void Buzzer::initializarePin()
 {
-    outputOn_ = enabled;
-    HAL_GPIO_WritePin(port_, pin_, enabled ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+
+    GPIO_InitTypeDef GPIO_InitStruct = {};
+    GPIO_InitStruct.Pin = GPIO_PIN_0;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 }
 
-/*
-
-    de ce nu incluzi apelare automata a update() daca tot vrei sa respecti durata de x ms, asta este o secventa
-
-*/
-// Un singur bip de durata data; oprirea se face in update().
-void Buzzer::beep(uint32_t durationMs)
+// PWM la aproximativ 50% pentru ton, 0% pentru liniste.
+// UG aplica imediat comparatia si reporneste perioada de la zero.
+void Buzzer::comandaTon(bool enabled)
 {
-    mode_         = SINGLE;
-    onMs_         = durationMs;
-    lastChangeMs_ = HAL_GetTick();
-    setOutput(true);
+    tonActiv = enabled;
+    htim3.Instance->CCR3 = enabled ? (htim3.Instance->ARR + 1) / 2 : 0;
+    htim3.Instance->EGR = TIM_EGR_UG;
 }
 
-/*
-    Poate fi mult mai simpla si mai usor de utilizat!
-*/
-// Bipuri repetate: onMs sunet, offMs pauza, pana la stop().
-void Buzzer::startPattern(uint32_t onMs, uint32_t offMs)
+void Buzzer::beep(uint32_t durationMs, uint32_t frequencyHz)
 {
-    mode_         = PATTERN;
-    onMs_         = onMs;
-    offMs_        = offMs;
-    lastChangeMs_ = HAL_GetTick();
-    setOutput(true);
+    startPattern(durationMs, 0, frequencyHz);
 }
 
-// Opreste orice sunet si sablon.
+void Buzzer::startPattern(uint32_t onMs, uint32_t offMs, uint32_t frequencyHz)
+{
+    stop();
+    // Domeniul audio acceptat incape in registrul ARR de 16 biti.
+    if (!onMs || frequencyHz < 20 || frequencyHz > 20000)
+    {
+        return;
+    }
+
+    htim3.Instance->ARR = (1000000U + frequencyHz / 2) / frequencyHz - 1;
+    durataTonMs = onMs;
+    durataPauzaMs = offMs;
+    momentSchimbareMs = HAL_GetTick();
+    comandaTon(true);
+}
+
 void Buzzer::stop()
 {
-    mode_ = IDLE;
-    setOutput(false);
+    durataTonMs = 0;
+    comandaTon(false);
 }
 
-/*
-    lipseste un while(1) pe undeva aici.....
-*/
-// Gestioneaza temporizarea bipurilor fara HAL_Delay.
 void Buzzer::update()
 {
-    uint32_t now = HAL_GetTick();
+    if (!durataTonMs)
+    {
+        return;
+    }
+    const uint32_t now = HAL_GetTick();
+    if (now - momentSchimbareMs < (tonActiv ? durataTonMs : durataPauzaMs))
+    {
+        return;
+    }
 
-    if (mode_ == SINGLE)
+    // Fara pauza, secventa se termina dupa primul bip.
+    if (!durataPauzaMs)
     {
-        if (now - lastChangeMs_ >= onMs_) { stop(); }
+        stop();
+        return;
     }
-    else if (mode_ == PATTERN)
-    {
-        uint32_t wait = outputOn_ ? onMs_ : offMs_;
-        if (now - lastChangeMs_ >= wait)
-        {
-            setOutput(!outputOn_);
-            lastChangeMs_ = now;
-        }
-    }
+    comandaTon(!tonActiv);
+    momentSchimbareMs = now;
 }

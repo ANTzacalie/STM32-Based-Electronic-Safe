@@ -7,7 +7,6 @@
 #include <led.h>
 #include <buzzer.h>
 #include <servo.h>
-#include <GpioUtil.h> // ?
 #include <scheduler.h>
 
 /*
@@ -35,23 +34,22 @@ int main(void)
     Cititor_RFID cititor_mfrc522;
     Memorie_RFID mem_rfid;
     Battery batt;
-    Servo servo;
-    Led led_verde(GPIOA, GPIO_PIN_8); 
-    Led led_rosu(GPIOA, GPIO_PIN_9); 
-    Buzzer buzz;
-    Keypad keypad;
+    // Construim perifericele dupa configurarea ceasului de catre Safe.
+    static Servo servo;
+    static Buzzer buzz;
+    static Keypad keypad;
+    Led leds;
 
     scheduler_init();
-
-    // Model de utilizare scheduler;
-    /*
-        scheduler_add(task_battery, 1000);
-        scheduler_add(task_keypad, 20);
-    */
+    // Un rand pe milisecunda, o scanare completa la 4 ms.
+    scheduler_add([] { keypad.update(); }, 1);
+    // Timerele genereaza PWM independent de verificarea duratelor.
+    scheduler_add([] { buzz.update(); }, 1);
+    scheduler_add([] { servo.update(); }, 10);
 
     while (true) 
     {
         scheduler_run();
     } 
     
-} 
+}
