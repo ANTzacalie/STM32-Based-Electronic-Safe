@@ -1,5 +1,72 @@
 /// TESTE MFRC522 PENTRU CARTELA/TAG MIFARE 1k //
 
+RESETARE CARD - Cititor_RFID::resetareCard()
+
+// Resetarea se executa o singura data, numai dupa confirmarea de pe tastatura.
+// La anulare sau expirare asteptam o cerere noua, chiar daca ramane cardul pe cititor.
+static void comandaResetare(Keypad &keypad, Display &oled, Cititor_RFID &cititor)
+{
+    static bool confirmare = false;
+    static uint32_t inceput = 0;
+    const char tasta = keypad.getKey();
+
+    if (!confirmare)
+    {
+        if (tasta == '*')
+        {
+            confirmare = oled.afiseazaMesaj("RESETARE CARD RFID", "Stergi datele SAFE?",
+                                            "Tine cardul pe modul", "# DA  * ANULARE  5S");
+            keypad.clearBuffer();
+            inceput = HAL_GetTick();
+        }
+        return;
+    }
+
+    const bool expirat = HAL_GetTick() - inceput >= 5000U;
+    if (!expirat && tasta == Keypad::KEYPAD_NO_KEY)
+        return;
+
+    confirmare = false;
+    if (expirat || tasta != '#')
+    {
+        oled.afiseazaMesaj("RESETARE ANULATA", "", "", "* RESETARE CARD");
+        return;
+    }
+
+    if (!oled.afiseazaMesaj("RESETARE IN CURS", "Nu misca cardul", "", ""))
+        return;
+
+    if (cititor.resetareCard())
+    {
+        oled.afiseazaMesaj("CARD RESETAT", "Bloc 4 gol", "Key A implicita", "Poti lua cardul");
+    }
+    else
+    {
+        const char* motiv = "Eroare comunicare";
+        switch (cititor.getUltimaEroare())
+        {
+            case EroareRFID::EroareFlash: motiv = "Date Flash invalide"; break;
+            case EroareRFID::CardAbsent: motiv = "Card absent"; break;
+            case EroareRFID::CardNeautorizat: motiv = "Card neautorizat"; break;
+            case EroareRFID::AutentificareEsuata: motiv = "Autentificare esuata"; break;
+            case EroareRFID::OperatieNeimplementata: motiv = "Acces incompatibil"; break;
+            case EroareRFID::EroareScriere: motiv = "Eroare scriere"; break;
+            default: break;
+        }
+        oled.afiseazaMesaj("RESETARE NECONFIRMATA", motiv, "", "* REINCEARCA");
+    }
+    keypad.clearBuffer();
+}
+
+
+// Comanda foloseste I2C si SPI, deci nu o marcam independenta.
+    if (oled.begin() && oled.luminozitateMedie() &&
+        oled.afiseazaMesaj("RESETARE CARD RFID", "Pune cardul pe modul", "", "* RESETARE CARD"))
+    {
+        keypad.clearBuffer();
+        scheduler_add([] { comandaResetare(keypad, oled, cititor_mfrc522); }, 20);
+    }
+    
 TEST-03 19 decembrie 2026
 
 

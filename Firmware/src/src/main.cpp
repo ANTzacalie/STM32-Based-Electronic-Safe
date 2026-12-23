@@ -9,47 +9,35 @@
 #include <servo.h>
 #include <scheduler.h>
 
-/*
- - Handler pentru intreruperi gestionate de scheduler.h;
- - Handler pentru intreruperea SysTick.
- - HAL_IncTick() incrementeaza contorul HAL
- - utilizat de HAL_Delay() si de timeout-uri.
- - daca nu lam declara, HAL_Delay poate sa nu se mai termine niciodata;
-
- - extern "C" permite identificarea corecta a functiei de catre codul startup.
-*/
-
+// Intreruperea tine doar timpul. Toate task-urile ruleaza in contextul main.
 extern "C" void SysTick_Handler(void)
 {
     HAL_IncTick();
     scheduler_tick();
 }
 
-int main(void) 
-{ 
 
+int main(void)
+{
     HAL_Init();
     Safe config_safe;
 
-    Cititor_RFID cititor_mfrc522;
-    Memorie_RFID mem_rfid;
+    // Safe configureaza ceasul inainte de initializarea perifericelor.
+    static Cititor_RFID cititor_mfrc522;
+    static Display oled;
     Battery batt;
-    // Construim perifericele dupa configurarea ceasului de catre Safe.
     static Servo servo;
     static Buzzer buzz;
     static Keypad keypad;
     Led leds;
 
     scheduler_init();
-    // Un rand pe milisecunda, o scanare completa la 4 ms.
-    scheduler_add([] { keypad.update(); }, 1);
-    // Timerele genereaza PWM independent de verificarea duratelor.
-    scheduler_add([] { buzz.update(); }, 1);
-    scheduler_add([] { servo.update(); }, 10);
+    // true permite acestor trei task-uri sa ruleze si in scheduler_yield().
+    scheduler_add([] { keypad.update(); }, 1, true); // Un rand la 1 ms.
+    scheduler_add([] { buzz.update(); }, 1, true);
+    scheduler_add([] { servo.update(); }, 10, true);
 
-    while (true) 
-    {
+
+    while (true)
         scheduler_run();
-    } 
-    
 }

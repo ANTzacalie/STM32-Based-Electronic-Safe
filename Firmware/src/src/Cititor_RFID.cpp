@@ -1,8 +1,17 @@
 
 #include <Cititor_RFID.h>
 #include <MFRC522_Const.h>
+#include "scheduler.h"
 
 using namespace MFRC522_Const;
+
+// In configuratia de transport putem pastra Key B la rescrierea trailerului.
+static bool areAccesTransport(const uint8_t trailer[16])
+{
+    return trailer[6] == TransportAccessByte6 &&
+           trailer[7] == TransportAccessByte7 &&
+           trailer[8] == TransportAccessByte8;
+}
 
 // Se executa utomat la creearea unui obiect de tip Cititor_RFID
 Cititor_RFID::Cititor_RFID()
@@ -170,7 +179,10 @@ bool Cititor_RFID::citireRegistru(uint8_t reg, uint8_t &val)
     // Buffer pentru datele receptionate;
     uint8_t datePrimite[2] = {0};
 
-    // Selectam MFRC522: NSS activ LOW'
+    // In timpul asteptarii unui raspuns, citim repetat registrul de intreruperi.
+    // Cedam executia inainte de a selecta cititorul, cat timp NSS este HIGH.
+    // Astfel, niciun task nu se interpune intre adresa registrului si valoarea lui.
+    scheduler_yield();
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);
 
     /*
@@ -195,7 +207,7 @@ bool Cititor_RFID::citireRegistru(uint8_t reg, uint8_t &val)
         dateTrimise,
         datePrimite,
         2,            // 2 bytes
-        SPI_TimeoutMs // 100ms timeout
+        SPI_TimeoutMs
     );
 
     // Incheiem tranzactia SPI: NSS devine HIGH;
@@ -248,11 +260,13 @@ bool Cititor_RFID::scriereRegistru(uint8_t reg, uint8_t val)
     // static cast este folosit ca sa nu avem warning de conversie implicita de la int(operatia &, apoi <<) la uint8_t;
     uint8_t date[2] = {static_cast<uint8_t>((reg & SPI_AddressMask) << SPI_AddressShift), val};
 
-    // Selectam cititorul: NSS = LOW;
+    // La umplerea FIFO scriem mai multi octeti pe rand. Putem servi tastatura
+    // intre doua scrieri, inainte sa coboram NSS pentru urmatoarea tranzactie.
+    scheduler_yield();
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);
 
     // Trimitem adresa si valoarea registrului;
-    HAL_StatusTypeDef status = HAL_SPI_Transmit(&hspi1, date, 2, SPI_TimeoutMs); // size 2bytes 100ms tran. timeout
+    HAL_StatusTypeDef status = HAL_SPI_Transmit(&hspi1, date, 2, SPI_TimeoutMs);
 
     // Eliberam cititorul: NSS = HIGH;
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);
@@ -674,6 +688,96 @@ uint8_t Cititor_RFID::verificaCard()
     return 1;
 }
 
+// Inversul personalizarii facute de stocareCard(). Nu modificam UID-ul,
+// celelalte blocuri de date, Key B, drepturile de acces sau memoria STM32.
+uint8_t Cititor_RFID::resetareCard()
+{
+    DateCardRFID card = {};
+    if (!memorieRFID.incarcaDateCard(card))
+    {
+        setEroare(EroareRFID::EroareFlash);
+        return 0;
+    }
+
+    // Dupa fiecare repornire a campului RF, verificam din nou identitatea
+    // cardului inainte de a continua cu urmatoarea etapa.
+    const auto selecteazaCardSalvat = [this, &card]() -> bool
+    {
+        uint8_t uid[RFID_UID_SIZE] = {};
+
+        if (!selecteazaCard1K(uid))
+            return false;
+
+        if (std::memcmp(uid, card.uid, sizeof uid) != 0)
+        {
+            setEroare(EroareRFID::CardNeautorizat);
+            return false;
+        }
+
+        return true;
+    };
+
+    uint8_t date[RFID_CREDENTIAL_SIZE] = {};
+    const uint8_t blocGol[RFID_CREDENTIAL_SIZE] = {};
+
+    if (!selecteazaCardSalvat() ||
+        !autentificaBlocKeyA(BlocCredential, card.keyA, card.uid) ||
+        !citesteBloc(BlocCredential, date))
+        return inchideSesiuneCuEroare(getUltimaEroare());
+
+    // Daca s-a intrerupt operatia dupa golirea blocului 4, putem relua
+    // cu aceeasi cheie din Flash. Nu suprascriem alte date necunoscute.
+    const bool dejaGol = std::memcmp(date, blocGol, sizeof date) == 0;
+
+    if (!dejaGol && std::memcmp(date, card.credential, sizeof date) != 0)
+        return inchideSesiuneCuEroare(EroareRFID::CardNeautorizat);
+
+    // Verificam compatibilitatea trailerului INAINTE de prima scriere.
+    uint8_t trailer[16] = {};
+
+    if (!citesteBloc(SectorRFID * 4 + 3, trailer))
+        return inchideSesiuneCuEroare(getUltimaEroare());
+
+    if (!areAccesTransport(trailer))
+        return inchideSesiuneCuEroare(EroareRFID::OperatieNeimplementata);
+
+    // Stergem si recitim credentialul cat timp sectorul are inca cheia seifului.
+    if (!dejaGol)
+    {
+        if (!scrieBloc(BlocCredential, blocGol) || !citesteBloc(BlocCredential, date))
+            return inchideSesiuneCuEroare(getUltimaEroare());
+
+        if (std::memcmp(date, blocGol, sizeof date) != 0)
+            return inchideSesiuneCuEroare(EroareRFID::EroareScriere);
+    }
+
+    // modificaKeyA autentifica din nou sectorul si pastreaza restul trailerului.
+    if (!resetareSesiuneRFID())
+        return 0;
+
+    if (!selecteazaCardSalvat() || !modificaKeyA(SectorRFID, card.uid, card.keyA, KeyA_Default))
+        return inchideSesiuneCuEroare(getUltimaEroare());
+
+    // Confirmarea scrierii nu este suficienta. Verificam accesul cu cheia
+    // implicita intr-o sesiune noua si recitim cei 16 octeti din blocul 4.
+    if (!resetareSesiuneRFID())
+        return 0;
+
+    if (!selecteazaCardSalvat() ||
+        !autentificaBlocKeyA(BlocCredential, KeyA_Default, card.uid) ||
+        !citesteBloc(BlocCredential, date))
+        return inchideSesiuneCuEroare(getUltimaEroare());
+
+    if (std::memcmp(date, blocGol, sizeof date) != 0)
+        return inchideSesiuneCuEroare(EroareRFID::EroareScriere);
+
+    if (!resetareSesiuneRFID())
+        return 0;
+        
+    setEroare(EroareRFID::NicioEroare);
+    return 1;
+}
+
 // Seteaza eroarea;
 void Cititor_RFID::setEroare(EroareRFID eroare)
 {
@@ -848,7 +952,8 @@ uint8_t Cititor_RFID::detecteazaCard(uint8_t atqa[2])
     }
                                           
     /*
-     - Asteptam raspunsul cardului, maximum 30 ms conform datasheet;
+     - REQA intreaba daca exista un card in camp. Lipsa unui raspuns este
+       frecventa, de aceea folosim limita scurta REQA_TimeoutMs.
      - ComIrqReg:
         -> bit 5 = RxIRq (raspuns receptionat)
         -> bit 1 = ErrIRq (eroare)
@@ -860,7 +965,7 @@ uint8_t Cititor_RFID::detecteazaCard(uint8_t atqa[2])
 
     uint32_t timpStart = HAL_GetTick(); // ne intoarce timpul curent in ms;
 
-    while ((HAL_GetTick() - timpStart) < RFID_TimeoutMs)
+    while ((HAL_GetTick() - timpStart) < REQA_TimeoutMs)
     {
         // nu sa putu citi registrul irq;
         if (!citireRegistru(ComIrqReg, irq))
@@ -966,7 +1071,7 @@ uint8_t Cititor_RFID::citesteUID_CL1(uint8_t uidCL1[5])
     }
 
     // Asteptam raspunsul cardului;
-    // Folosim polling pe ComIrqReg, maxim 30ms;
+    // Folosim polling pe ComIrqReg pentru anticollision;
     uint8_t irq = 0;
     uint32_t timpStart = HAL_GetTick();
 
@@ -1100,8 +1205,8 @@ bool Cititor_RFID::calculeazaCRC_A(const uint8_t *date, uint8_t lungime, uint8_t
     bool calculTerminat = false;
     uint32_t timpStart = HAL_GetTick();
 
-    // Asteptam maximum 30 ms finalizarea calculului;
-    while ((HAL_GetTick() - timpStart) < RFID_TimeoutMs)
+    // Asteptam finalizarea calculului in coprocesor;
+    while ((HAL_GetTick() - timpStart) < CRC_TimeoutMs)
     {
         if (!citireRegistru(DivIrqReg, irq))
         {
@@ -1189,7 +1294,7 @@ uint8_t Cititor_RFID::selecteazaCard_CL1(const uint8_t uidCL1[5], uint8_t &sak)
     uint8_t irq = 0;
     uint32_t timpStart = HAL_GetTick();
 
-    // Asteptam raspunsul cardului, maxim 30 ms;
+    // Asteptam raspunsul cardului;
     while ((HAL_GetTick() - timpStart) < RFID_TimeoutMs)
     {
         if (!citireRegistru(ComIrqReg, irq))
@@ -1261,7 +1366,7 @@ uint8_t Cititor_RFID::selecteazaCard_CL1(const uint8_t uidCL1[5], uint8_t &sak)
 
 /*  Conform datasheet-ului NXP, comanda MFAuthent = 0x0E primește în FIFO exact 12 octeți:
  // [0x60] [0x04] [FF FF FF FF FF FF] [55 88 F0 06]
- //   │      │          │                │
+ // ---  │ ---     │ ----------         │ ----------------              │
  // Key A   Bloc     Cheia A          UID (4 octeti)
 
 
@@ -1347,7 +1452,10 @@ uint8_t Cititor_RFID::autentificaBlocKeyA(uint8_t bloc, const uint8_t cheie[6], 
 }
 
 /*
-    ***PENTRU TESTE, metoda finala va avea oprireCrypto1 -> dezactivareAntena -> [locked]activareAntena
+    Oprim sesiunea din cititor si intrerupem campul care alimenteaza cardul.
+    Cele doua asteptari au roluri diferite. Prima permite resetarea cardului,
+    iar a doua ii da timp sa porneasca inainte de urmatoarea comanda REQA.
+    Metoda revine dupa ambele etape sau la prima eroare de comunicatie.
 */
 bool Cititor_RFID::resetareSesiuneRFID()
 {
@@ -1380,14 +1488,14 @@ bool Cititor_RFID::resetareSesiuneRFID()
         return false;
 
     // Permitem descarcarea si resetarea cardului.
-    HAL_Delay(RF_ResetDelayMs);
+    scheduler_wait_ms(RF_ResetDelayMs);
 
     // Reactivam antena folosind metoda existenta;
     if (!activareAntena())
         return false;
 
     // Asteptam stabilizarea campului RF;
-    HAL_Delay(RF_ResetDelayMs);
+    scheduler_wait_ms(RF_ResetDelayMs);
 
     return true;
 }
@@ -1445,7 +1553,7 @@ uint8_t Cititor_RFID::citesteBloc(uint8_t bloc, uint8_t date[16])
         return 0;
     }
 
-    // Asteptam raspunsul cardului, maximum 30 ms;
+    // Asteptam raspunsul cardului;
     uint8_t irq = 0;
     uint32_t timpStart = HAL_GetTick();
 
@@ -1570,8 +1678,8 @@ bool Cititor_RFID::transmite_cu_ack(const uint8_t *date, uint8_t lungime)
     uint8_t irq = 0;
     uint32_t timpStart = HAL_GetTick();
 
-    // Asteptam confirmarea cardului, maximum 30 ms;
-    while ((HAL_GetTick() - timpStart) < RFID_TimeoutMs)
+    // Asteptam confirmarea cardului;
+    while ((HAL_GetTick() - timpStart) < ACK_TimeoutMs)
     {
         if (!citireRegistru(ComIrqReg, irq))
         {
@@ -1752,9 +1860,7 @@ uint8_t Cititor_RFID::modificaKeyA(uint8_t sector, const uint8_t uid[4], const u
      - Acceptam doar configuratia implicita unde Key B este citibila;
      - Astfel putem pastra toti octetii existenti fara sa distrugem Key B sau Access Bits;
     */
-    if (trailer[6] != TransportAccessByte6 ||
-        trailer[7] != TransportAccessByte7 ||
-        trailer[8] != TransportAccessByte8)
+    if (!areAccesTransport(trailer))
     {
         setEroare(EroareRFID::OperatieNeimplementata);
         return 0;
@@ -1868,8 +1974,15 @@ uint8_t Cititor_RFID::selecteazaCard1K(uint8_t uid[RFID_UID_SIZE])
 
 uint8_t Cititor_RFID::inchideSesiuneCuEroare(EroareRFID eroare)
 {
-    // Inchidem sesiunea Crypto1 si resetam campul RF;
-    resetareSesiuneRFID();
+    // Daca lipseste cardul, detecteazaCard() a readus cititorul in Idle.
+    // Evitam cele doua asteptari de resetare numai daca putem confirma ca
+    // ambele iesiri RF sunt active. Altfel incercam sa repornim antena.
+    uint8_t txControl = 0;
+    if (eroare != EroareRFID::CardAbsent ||
+        !citireRegistru(TxControlReg, txControl) || (txControl & RFEnable) != RFEnable)
+    {
+        resetareSesiuneRFID();
+    }
 
     // Restauram eroarea initiala dupa resetarea sesiunii;
     setEroare(eroare);

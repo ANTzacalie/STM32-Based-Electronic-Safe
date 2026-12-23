@@ -125,8 +125,9 @@ bool Battery::citesteTensiuneBatt()
         return false;
     }
 
-    // Asteptam finalizarea conversiei, maximum 10 ms;
-    if (HAL_ADC_PollForConversion(&handle_adc1, 10) != HAL_OK)
+    // Conversia dureaza circa 21 us la 12 MHz. HAL revine cand rezultatul este
+    // gata. Valoarea de 1 ms limiteaza asteptarea daca ADC-ul nu raspunde.
+    if (HAL_ADC_PollForConversion(&handle_adc1, 1U) != HAL_OK)
     {
         HAL_ADC_Stop(&handle_adc1);
 

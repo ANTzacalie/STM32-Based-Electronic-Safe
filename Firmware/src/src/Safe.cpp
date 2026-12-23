@@ -81,16 +81,19 @@ uint16_t Safe::calculeaza_suma(const uint8_t* date, uint16_t lungime)
 
 void Safe::flash_incarca() // citim datele din Flash
 {
-        DateSeif* date = (DateSeif*) FLASH_PAGINA;
+        // Citim structura in RAM pentru a putea recalcula suma de control
+        // fara sa scriem la adresa paginii Flash.
+        DateSeif date = *reinterpret_cast<const DateSeif*>(FLASH_PAGINA);
 
-        if(date->magic != MAGIC_SEIF)
+        if(date.magic != MAGIC_SEIF)
         {
             return;
         }
-        uint16_t suma_salvata = date->suma_control;
-        date->suma_control = 0;
-        uint16_t suma_calculata = calculeaza_suma((uint8_t*) date, sizeof(DateSeif));
-        date->suma_control = suma_salvata;
+        // La salvare, campul suma_control era zero in momentul calculului.
+        // Refacem aceeasi stare pe copie si pastram separat suma de comparat.
+        uint16_t suma_salvata = date.suma_control;
+        date.suma_control = 0;
+        uint16_t suma_calculata = calculeaza_suma((uint8_t*) &date, sizeof(DateSeif));
 
         if(suma_salvata != suma_calculata)
         {
@@ -98,18 +101,18 @@ void Safe::flash_incarca() // citim datele din Flash
             return;
         }
 
-        strcpy(parola, date->parola);
-        parola_schimbata = (date->parola_schimbata != 0);
-        contor_parola_incorecta = date->contor_parola_incorecta;
-        alarma = (date->alarma != 0);
-        blocat = (date->blocat != 0);
-        secunde_blocare = date->secunde_blocare;
+        strcpy(parola, date.parola);
+        parola_schimbata = (date.parola_schimbata != 0);
+        contor_parola_incorecta = date.contor_parola_incorecta;
+        alarma = (date.alarma != 0);
+        blocat = (date.blocat != 0);
+        secunde_blocare = date.secunde_blocare;
 }
 
 
 bool Safe::flash_salveaza() // scriem datele in Flash
 {
-    DateSeif date;
+    DateSeif date = {};
 
     date.magic = MAGIC_SEIF;
     strcpy(date.parola, parola);
@@ -121,6 +124,15 @@ bool Safe::flash_salveaza() // scriem datele in Flash
     date.secunde_blocare = secunde_blocare;
     date.suma_control = 0;
     date.suma_control = calculeaza_suma((uint8_t*) &date, sizeof(DateSeif));
+
+    // Comparam cu datele persistente. De exemplu, doua apeluri porneste_alarma()
+    // consecutive necesita o singura scriere daca prima a reusit. Daca a esuat,
+    // diferenta fata de Flash permite o noua incercare.
+    if(memcmp(reinterpret_cast<const void*>(FLASH_PAGINA), &date, sizeof date) == 0)
+    {
+        setEroare(EroareSeif::NicioEroare);
+        return true;
+    }
 
     if(HAL_FLASH_Unlock() != HAL_OK)
     {
@@ -135,6 +147,8 @@ bool Safe::flash_salveaza() // scriem datele in Flash
 
     uint32_t eroare = 0;
 
+    // Stergerea ramane blocanta. Daca esueaza, blocam din nou controlerul
+    // inainte de a raporta eroarea si oprim salvarea.
     if(HAL_FLASHEx_Erase(&erase, &eroare) != HAL_OK)
     {
         HAL_FLASH_Lock();
@@ -142,6 +156,8 @@ bool Safe::flash_salveaza() // scriem datele in Flash
         return false;
     }
 
+    // STM32F1 programeaza cate 16 biti. Avansam adresa cu doi octeti
+    // dupa fiecare scriere reusita, pana acoperim structura DateSeif.
     uint16_t* p = (uint16_t*) &date;
     uint32_t adresa = FLASH_PAGINA;
     uint16_t nr_halfword = sizeof(DateSeif) / 2;

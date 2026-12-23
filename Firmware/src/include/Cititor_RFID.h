@@ -60,6 +60,11 @@ class Cititor_RFID {
       // Va inregistra un nou card sau reinprospata unul, dupa care va salva in memoria Flash(daca este necesar) datele configurate;
       uint8_t stocareCard();
 
+      // Sterge credentialul seifului si restaureaza Key A implicita in sectorul 1.
+      // Foloseste configuratia valida din Flash, fara sa o stearga. Returneaza 1
+      // numai dupa verificarea cardului intr-o sesiune noua, altfel 0.
+      uint8_t resetareCard();
+
       // Returneaza ultima eroare inregistrata
       EroareRFID getUltimaEroare() const {
           return ultimaEroare;
@@ -115,8 +120,9 @@ class Cititor_RFID {
       uint8_t autentificaBlocKeyA(uint8_t bloc, const uint8_t cheie[6], const uint8_t uid[4]);
 
       /*
-        - Inchide sesiunea Crypto1 si reseteaza *** TEST
-        starea cardului prin intreruperea campului RF.
+        Inchide sesiunea Crypto1 si intrerupe temporar campul RF.
+        La succes, antena este din nou activa si putem relua detectia.
+        In timpul celor doua temporizari pot rula task-urile independente.
       */
       bool resetareSesiuneRFID();
 

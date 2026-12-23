@@ -1,4 +1,5 @@
 #include <Memorie_RFID.h>
+#include "scheduler.h"
 
 Memorie_RFID::Memorie_RFID() {}
 
@@ -93,7 +94,8 @@ uint8_t Memorie_RFID::stergePaginaRez_RFID()
         return 0;
     }
 
-    // Executam stergerea paginii;
+    // HAL sterge pagina intr-o singura operatie blocanta. Putem ceda executia
+    // intre programari, dar nu putem imparti stergerea in bucati mai mici.
     status = HAL_FLASHEx_Erase(&configurareStergere, &pageError);
 
     // Verificam rezultatul operatiei de stergere;
@@ -173,6 +175,16 @@ uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
     // Verificam daca pagina este goala, altfel nu putem scrie datele corect;
     if (!paginaEsteGoala())
     {
+        // Comparam primii "lungime" octeti cu datele cerute si restul paginii
+        // cu 0xFF (memorie stearsa). De exemplu, daca inlocuim 5 octeti cu 3,
+        // ultimii 2 octeti vechi trebuie sa dispara chiar daca primii 3 coincid.
+        const volatile uint8_t* pagina = reinterpret_cast<const volatile uint8_t*>(ADRESA_FLASH);
+        uint32_t i = 0;
+        while (i < DIMENSIUNE_PAGINA && pagina[i] == (i < lungime ? date[i] : 0xFFU))
+            ++i;
+        if (i == DIMENSIUNE_PAGINA)
+            return 1;
+
         // efectuam stergerea paginii pentru a putea scrie datele;
         if (!stergePaginaRez_RFID())
         {
@@ -215,7 +227,13 @@ uint8_t Memorie_RFID::scrieDate(const uint8_t* date, uint16_t lungime)
             halfWord |= 0xFF00U;
         }
 
-        // Calculam adresa Flash pentru halfword-ul curent;
+        // Dupa stergere toti bitii sunt 1, deci 0xFFFF este deja in Flash.
+        if (halfWord == 0xFFFFU)
+            continue;
+
+        // Controlerul ramane deblocat pe durata buclei. Task-urile independente
+        // pot rula intre doua programari de 16 biti, fara sa modifice Flash-ul.
+        scheduler_yield();
         uint32_t adresa = ADRESA_FLASH + i;
 
         // Programam cei 16 biti in memoria Flash;

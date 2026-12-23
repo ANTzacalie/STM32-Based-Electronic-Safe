@@ -1,6 +1,7 @@
 
-// Mario, include path la Display.h , il tot stergi, cum vede clasa unde implementezi metodele?
+// Declaratia clasei Display si functiile de cedare a executiei intre pachete I2C.
 #include "Display_SSD1306.h"
+#include "scheduler.h"
 #include <string.h>
 #include <stdio.h> // Include snprintf pentru formatarea textelor cu limita de dimensiune.
 
@@ -103,7 +104,7 @@ const uint8_t Display::mastiPixeli[8] = {1, 2, 4, 8, 16, 32, 64, 128}; // Valori
 
 */
 
-// METODA 01: Display - Creeaza obiectul si pregateste in RAM o imagine goala, cu octetul de control I2C. Nu configureaza pinii si nu trimite nimic pe OLED; hardware-ul este pregatit ulterior prin begin.
+// Prima afisare trebuie sa sincronizeze toate paginile din RAM cu panoul.
 Display::Display()
 {
    stergeBuffer(); // Pregateste in RAM o imagine goala; OLED-ul nu este inca initializat.
@@ -120,7 +121,9 @@ bool Display::begin() // Leaga operatiile de pornire, fiecare avand propria func
         return false; // Pastreaza eroarea stabilita de initializareI2C.
     } 
         
-    HAL_Delay(STABILIZARE_OLED_MS); // Asteapta stabilizarea OLED doar la pornire, nu la fiecare ecran.
+    // Asteptam stabilizarea la fiecare begin(), inclusiv la reinitializare.
+    // Daca tastatura este deja programata, scanarea ei poate continua.
+    scheduler_wait_ms(STABILIZARE_OLED_MS);
     if (cautaOLED() == false) // Verifica raspunsul la adresele posibile.
     { // cazul OLED-ului absent.
         return false; // Opreste pornirea si pastreaza diagnosticul.
@@ -160,14 +163,12 @@ void Display::setEnglish(bool engleza) // Schimba numai alegerea textelor afisaj
     limbaEngleza = engleza; // Retine preferinta; ecranul se redeseneaza cand apelantul cere un mesaj nou.
 }
 
-// METODA 06: stergeBuffer - Pune zero in cei 512 octeti ai imaginii din RAM si pastreaza prefixul I2C pentru pixeli. Nu trimite nimic: textul deja vizibil pe OLED ramane pana cand se apeleaza afiseaza.
+// METODA 06: stergeBuffer - Goleste imaginea din RAM. Nu trimite nimic: textul deja vizibil pe OLED ramane pana cand se apeleaza afiseaza.
 void Display::stergeBuffer() // Inlocuieste clear cu un nume care spune clar ce se sterge.
 { // golirea imaginii locale.
-    buffer[0] = CONTROL_PIXELI; // Primul octet ramane prefixul I2C pentru date grafice.
-    for (uint16_t index = 1; index <= OCTETI_IMAGINE; index++) // Parcurge simplu cei 512 octeti de imagine, de la 1 la 512.
-    { // stergerea unui octet din RAM.
-        buffer[index] = 0; // Stinge in RAM cei opt pixeli ai octetului, fara comanda I2C.
-    } 
+    memset(buffer, 0, sizeof buffer);
+    // Dupa stergere trimitem inclusiv paginile goale, ca sa dispara textul vechi.
+    paginiModificate = (1U << (ULTIMA_PAGINA + 1)) - 1U;
 }
 
 // METODA 07: stergeRand - Goleste in RAM numai cei 128 de octeti ai randului primit, numerotat 0..3, pastrand ceilalti trei randuri. Nu transmite pe OLED; pentru un rand invalid memoreaza ParametruInvalid si iese.
@@ -179,11 +180,9 @@ void Display::stergeRand(uint8_t rand) // Sterge numai unul dintre cele patru ra
         return; // Paraseste metoda fara a modifica imaginea.
     } 
 
-    uint16_t inceput = uint16_t(1 + rand * LATIME); // Sare peste prefix si peste paginile anterioare randului.
-    for (uint16_t coloana = 0; coloana < LATIME; coloana++) // Parcurge numai cei 128 octeti ai randului ales.
-    { // stergerea unei coloane de opt pixeli.
-        buffer[inceput + coloana] = 0; // Goleste coloana randului, pastrand ceilalti trei randuri.
-    } 
+    memset(buffer + rand * LATIME, 0, LATIME);
+    // OR adauga randul la cele care asteapta deja sa fie trimise.
+    paginiModificate |= 1U << rand;
 } 
 
 // METODA 08: deseneazaPixel - Primeste coordonatele x/y si starea aprins, gaseste octetul si bitul pixelului, apoi aprinde sau stinge numai acel bit in RAM. Ignora coordonatele din afara panoului si nu transmite pe I2C.
@@ -194,7 +193,9 @@ void Display::deseneazaPixel(int x, int y, bool aprins) // Modifica un singur bi
         return; // Ignora pixelul, permitand taierea sigura la margine.
     } 
     
-    uint16_t index = uint16_t(1 + x + (y / 8) * LATIME); // Include octetul de control si gaseste pagina verticala a pixelului.
+    // y / 8 alege pagina, x alege octetul, iar y % 8 alege bitul din octet.
+    uint16_t index = uint16_t(x + (y / 8) * LATIME);
+    paginiModificate |= 1U << (y / 8);
     uint8_t masca = mastiPixeli[y % 8]; // Alege unul dintre cei opt biti, folosind un tabel mic de valori explicite.
     
     if (aprins == true) // Alege aprinderea sau stingerea ceruta.
@@ -258,29 +259,45 @@ void Display::scrieRand(uint8_t rand, const char* text) // Inlocuieste continutu
     scrieText(0, rand * 8, text); // Transforma numarul randului in coordonata verticala.
 } 
 
-// METODA 12: afiseaza - Verifica initializarea, selecteaza toate coloanele/paginile si trimite bufferul de 513 B: un octet de control plus 512 B de imagine. Returneaza succesul I2C si nu sterge imaginea dupa transmitere.
-bool Display::afiseaza() // Trimite simplu tot cadrul, fara dirtyPages sau comparatii de cache.
-{ // actualizarea OLED.
-    if (verificaInitializare() == false) // Verifica o singura data ca putem comunica.
-    { // cazul display-ului neinitializat sau cu eroare de transport.
-        return false; // Nu sterge imaginea; doar refuza un transfer nesigur.
-    } 
+// METODA 12: afiseaza - Trimite paginile modificate in pachete scurte, fara a sterge imaginea din RAM.
+bool Display::afiseaza()
+{
+    if (!verificaInitializare())
+        return false;
 
-    uint8_t zona[] = { // Pregateste fereastra pentru intregul panou.
-        CONTROL_COMENZI, // Pachetul contine comenzi.
-        COMANDA_COLOANE, PRIMA_COLOANA, ULTIMA_COLOANA, // Foloseste coloanele 0..127.
-        COMANDA_PAGINI, PRIMA_PAGINA, ULTIMA_PAGINA // Foloseste paginile 0..3, adica toate cele 32 de linii.
-    };
+    // Acelasi pachet se refoloseste pentru toate paginile. Dimensiunea lui
+    // trebuie sa imparta exact cele 128 de coloane pentru a evita o citire in plus.
+    static_assert(LATIME % OCTETI_PACHET == 0, "Pachetul trebuie sa divida pagina");
+    uint8_t pachet[1 + OCTETI_PACHET] = {CONTROL_PIXELI};
+    for (uint8_t pagina = PRIMA_PAGINA; pagina <= ULTIMA_PAGINA; ++pagina)
+    {
+        if (!(paginiModificate & (1U << pagina)))
+            continue;
 
-    if (transmite(zona, uint16_t(sizeof zona)) == false) // Configureaza zona inaintea datelor.
-    { // Deschide cazul in care zona nu a putut fi selectata.
-        return false; // Nu trimite imaginea intr-o pozitie necunoscuta.
-    } 
-    
-    return transmite(buffer, OCTETI_TRANSMISIE); // Trimite prefixul si cei 512 B; NU sterge bufferul dupa transmitere.
-} 
+        // Fixam fereastra pe o singura pagina. In modul orizontal, SSD1306
+        // avanseaza automat la urmatoarea coloana dupa fiecare octet de imagine.
+        uint8_t zona[] = {CONTROL_COMENZI, COMANDA_COLOANE, PRIMA_COLOANA,
+                          ULTIMA_COLOANA, COMANDA_PAGINI, pagina, pagina};
+        if (!transmite(zona, sizeof zona))
+            return false;
 
-// METODA 13: modificaRand - Verifica randul 0..3, ii inlocuieste textul in RAM si trimite cadrul complet prin afiseaza. Continutul celorlalte trei randuri ramane la fel; returneaza false pentru rand invalid sau transfer esuat.
+        // Pentru un rand trimitem patru pachete. Inaintea fiecaruia, transmite()
+        // permite rularea task-urilor independente prin asteaptaI2CLiber().
+        for (uint16_t x = 0; x < LATIME; x += OCTETI_PACHET)
+        {
+            // Pozitia 0 ramane rezervata prefixului CONTROL_PIXELI.
+            memcpy(pachet + 1, buffer + pagina * LATIME + x, OCTETI_PACHET);
+            if (!transmite(pachet, sizeof pachet))
+                return false;
+        }
+        // Scoatem pagina din masca doar dupa succesul tuturor pachetelor ei.
+        paginiModificate &= ~(1U << pagina);
+    }
+    setEroare(EroareDisplay::NicioEroare);
+    return true;
+}
+
+// METODA 13: modificaRand - Verifica randul 0..3, ii inlocuieste textul in RAM si trimite modificarile prin afiseaza. Continutul celorlalte trei randuri ramane la fel; returneaza false pentru rand invalid sau transfer esuat.
 bool Display::modificaRand(uint8_t rand, const char* text) // O metoda publica pentru schimbarea unei singure informatii vizibile.
 { 
     if (rand > ULTIMA_PAGINA) // Verifica limita inainte de modificarea imaginii.
@@ -289,7 +306,7 @@ bool Display::modificaRand(uint8_t rand, const char* text) // O metoda publica p
         return false; // Nu trimite o imagine modificata gresit.
     } 
     scrieRand(rand, text); // Inlocuieste doar randul cerut din RAM; ceilalti trei raman.
-    return afiseaza(); // Trimite imaginea completa simplu, pastrand continutul celorlalte randuri.
+    return afiseaza(); // Include si alte modificari ramase in buffer.
 } 
 
 // METODA: setLuminozitate - Primeste direct contrastul 0..255 si trimite numai comanda SSD1306 de contrast, dupa verificarea initializarii. Nu sterge si nu redeseneaza textul; returneaza succesul comunicatiei.
@@ -368,12 +385,12 @@ void Display::initializarePini() // Configureaza numai cei doi pini ai display-u
     HAL_GPIO_Init(GPIOB, &pini); // Aplica aceasta configuratie pe portul B prin HAL.
 }
 
-// METODA: initializareI2C - Activeaza I2C1, completeaza handle-ul HAL pentru 100 kHz si adrese pe sapte biti, apoi aplica HAL_I2C_Init. Returneaza true la succes sau false cu InitializareI2CEsuata memorata; nu detecteaza OLED-ul.
+// METODA: initializareI2C - Activeaza I2C1, completeaza handle-ul HAL pentru 400 kHz si adrese pe sapte biti, apoi aplica HAL_I2C_Init. Returneaza true la succes sau false cu InitializareI2CEsuata memorata; nu detecteaza OLED-ul.
 bool Display::initializareI2C() // Pregateste perifericul I2C1 folosit exclusiv de OLED in acest modul.
 { // incepe configurarea handle-ului HAL.
     __HAL_RCC_I2C1_CLK_ENABLE(); // Activeaza ceasul perifericului I2C1.
     i2c.Instance = I2C1; // Selecteaza perifericul, fara scrieri manuale la adrese de registre.
-    i2c.Init.ClockSpeed = VITEZA_I2C; // Cere 100 kHz, valoare numita in header.
+    i2c.Init.ClockSpeed = VITEZA_I2C; // Cere 400 kHz, valoare numita in header.
     i2c.Init.DutyCycle = I2C_DUTYCYCLE_2; // Completeaza parametrul cerut de HAL.
     i2c.Init.OwnAddress1 = 0; // Nu folosim o adresa proprie a STM32 ca dispozitiv slave.
     i2c.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT; // Selecteaza adresarea I2C pe sapte biti.
@@ -391,15 +408,42 @@ bool Display::initializareI2C() // Pregateste perifericul I2C1 folosit exclusiv 
     return true; // Confirma configurarea I2C, nu si prezenta OLED-ului.
 } 
 
+// HAL F1 asteapta BUSY pana la 25 ms indiferent de timeout-ul pachetului.
+// Lasam timp pentru STOP intre pachete, dar iesim rapid daca magistrala ramane ocupata.
+bool Display::asteaptaI2CLiber()
+{
+    // Cedam executia si cand magistrala este deja libera. Altfel, pe un OLED
+    // functional am putea trimite intregul cadru fara a servi tastatura.
+    scheduler_yield();
+    const uint32_t start = HAL_GetTick();
+    while (__HAL_I2C_GET_FLAG(&i2c, I2C_FLAG_BUSY) == SET)
+    {
+        if (HAL_GetTick() - start >= TIMEOUT_I2C_MS)
+        {
+            initializat = false;
+            setEroare(EroareDisplay::TimeoutI2C);
+            return false;
+        }
+        scheduler_yield();
+    }
+    return true;
+}
+
 // METODA: cautaOLED - Incearca adresele numite 0x3C si 0x3D, transformate in format HAL, si pastreaza adresa care raspunde. Returneaza true la primul ACK; altfel memoreaza DisplayFaraRaspuns si returneaza false.
 bool Display::cautaOLED() // Incearca cele doua adrese definite explicit in header.
 { // detectarea adresei OLED.
+    if (!asteaptaI2CLiber())
+        return false;
+
     adresaHAL = uint16_t(ADRESA_OLED_PRINCIPALA * 2); // HAL cere adresa pe sapte biti deplasata cu un bit, echivalent cu inmultirea cu doi.
     
     if (HAL_I2C_IsDeviceReady(&i2c, adresaHAL, 1, TIMEOUT_I2C_MS) == HAL_OK) // Incearca prima adresa cu timeout finit.
     { // cazul adresei principale confirmate.
         return true; // Pastreaza adresa care a raspuns si termina cautarea.
     } 
+    if (!asteaptaI2CLiber())
+        return false;
+
     adresaHAL = uint16_t(ADRESA_OLED_ALTERNATIVA * 2); // Pregateste in format HAL a doua adresa posibila.
    
     if (HAL_I2C_IsDeviceReady(&i2c, adresaHAL, 1, TIMEOUT_I2C_MS) == HAL_OK) // Incearca si adresa alternativa.
@@ -435,16 +479,20 @@ bool Display::configureazaOLED() // Pregateste comenzile SSD1306 pentru un panou
     return transmite(comenzi, uint16_t(sizeof comenzi)); // Trimite secventa; sizeof numara octetii tabloului.
 } 
 
-// METODA: transmite - Primeste un pachet intern si lungimea lui si il trimite prin HAL_I2C_Master_Transmit cu timeout de 100 ms. La esec retrage initializat si retine timeout/comenzi/imagine; la succes retine NicioEroare si returneaza true.
+// METODA: transmite - Primeste un pachet intern si lungimea lui si il trimite prin HAL_I2C_Master_Transmit cu timeout pe pachet. La esec retrage initializat si retine timeout/comenzi/imagine; la succes retine NicioEroare si returneaza true.
 bool Display::transmite(uint8_t* date, uint16_t lungime) // Singura functie care transmite un pachet de comenzi sau pixeli.
 { // incepe transportul I2C.
+    if (!asteaptaI2CLiber())
+        return false;
+
     HAL_StatusTypeDef rezultat = HAL_I2C_Master_Transmit(&i2c, adresaHAL, date, lungime, TIMEOUT_I2C_MS); // Asteapta sincron transferul, cel mult timpul numit in header.
     
     if (rezultat != HAL_OK) // Verifica daca HAL a raportat o problema.
     { // deschide tratarea erorii de transport.
         initializat = false; // Cere reinitializare inainte de urmatoarele transmisii publice.
         
-        if (rezultat == HAL_TIMEOUT) // Separa expirarea asteptarii de celelalte erori HAL.
+        // HAL poate returna HAL_ERROR si indica expirarea timpului in masca de erori.
+        if (rezultat == HAL_TIMEOUT || (HAL_I2C_GetError(&i2c) & HAL_I2C_ERROR_TIMEOUT))
         { // cazul timeout-ului.
             setEroare(EroareDisplay::TimeoutI2C); // Memoreaza eroarea de timp expirat.
         }
@@ -694,38 +742,11 @@ bool Display::afiseazaPasswordCorect(bool alarma)
 } 
 
 
-// METODA: afiseazaDeblocare - Afiseaza titlul "Se deschide seiful..." si o bara de 12 segmente care se umple progresiv: incepe cu 12 '-' si fiecare segment devine '#' pe rand. Fiecare cadru trimite imaginea completa; animatia dureaza ~780 ms (I2C ~50 ms/cadru + 15 ms delay). Nu comanda servo; returneaza succesul ultimei afisari.
+// Durata miscarii este gestionata de servo, independent de afisare.
 bool Display::afiseazaDeblocare()
-{ 
-    const char* titlu = alegeText("Se deschide seiful...", "Safe is opening...");
-    char bara[13] = {}; // 12 segmente + terminator '\0'.
-    
-    // Cadrul initial: toate segmentele goale.
-    for (uint8_t i = 0; i < 12; i++)
-    { 
-        bara[i] = '-';
-    } 
-    bara[12] = '\0';
-    
-    if (afiseazaMesaj(titlu, bara, "", "") == false) // Trimite primul cadru (bara goala).
-    { 
-        return false; 
-    } 
-    
-    // 12 cadre: umple cate un segment pe rand, de la stanga la dreapta.
-    for (uint8_t segment = 0; segment < 12; segment++)
-    { 
-        bara[segment] = '#'; // Segmentul curent devine plin.
-        scrieRand(1, bara); // Rescrie doar randul 1 (bara), titlul ramane neatins.
-        if (afiseaza() == false) // Trimite noul cadru.
-        { 
-            return false; 
-        } 
-        HAL_Delay(15); // Pauza scurta intre cadre; I2C-ul ofera deja ~50 ms/cadru.
-    } 
-    
-    return true; 
-} 
+{
+    return afiseazaMesaj(alegeText("Se deschide seiful...", "Safe is opening..."), "", "", "");
+}
 
 // METODA: afiseazaDeblocat - Afiseaza confirmarea deblocarii si indicatiile pentru utilizator.
 bool Display::afiseazaDeblocat()
@@ -810,23 +831,16 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
 
 
 
-// METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
-bool Display::afiseazaCitireRFID() // Afiseaza mesajul de asteptare cel putin o secunda, asa cum s-a cerut.
-{ // afisarea mesajului RFID.
-    bool succes = afiseazaMesaj(
-        alegeText("Citire card RFID", "Reading RFID CARD"), 
+// Mesajul ramane pe OLED pana cand apelantul afiseaza rezultatul.
+bool Display::afiseazaCitireRFID()
+{
+    return afiseazaMesaj(
+        alegeText("Citire card RFID", "Reading RFID CARD"),
         alegeText("Asteptati citirea acestuia...", "Please wait for reading..."),
         "",
         ""
-    ); // Trimite mai intai imaginea, ca mesajul sa fie vizibil in timpul pauzei.
-    
-    if (succes == false) // Nu asteapta inutil daca afisarea a esuat.
-    { // cazul transferului esuat.
-        return false; // Pastreaza eroarea de comunicatie.
-    } 
-    HAL_Delay(AFISARE_RFID_MS); // Asteapta 1000 ms; blocheaza main-loop, dar nu citeste si nu autorizeaza RFID.
-    return true; // Revine dupa o secunda; mesajul ramane pana cand apelantul cere alt ecran.
-} 
+    );
+}
 
 // METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si starea alarmei; afiseaza varianta corespunzatoare din diagrama. Sub alarma: CARD CORECT devine CARD CORECT + "Alarma dezactivata", iar CARD INCORECT primeste titlul AVERTIZARE. Fara alarma: cele doua variante simple. Returneaza succesul afisarii; rezultatul este decis de clasa din cititor_RFID.
 bool Display::afiseazaRezultatRFID(bool acceptat, bool alarma)

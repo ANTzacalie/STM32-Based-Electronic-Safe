@@ -238,9 +238,19 @@ namespace MFRC522_Const
     // CONSTANTE SOFTWARE SI TEMPORIZARI                
     //////////////////////////////////////////////////////
 
-    constexpr uint32_t SPI_TimeoutMs   = 100U;
-    constexpr uint32_t RFID_TimeoutMs  = 30U;
-    constexpr uint32_t RF_ResetDelayMs = 50U;
+    // Aceste limite se aplica fiecarei operatii in parte. Daca raspunsul
+    // soseste mai devreme, cititorul continua imediat cu urmatorul pas.
+    constexpr uint32_t SPI_TimeoutMs   = 2U;  // Transferul a doi octeti intre STM32 si MFRC522.
+    constexpr uint32_t REQA_TimeoutMs  = 2U;  // Detectia cardului, repetata des cand seiful e inchis.
+    constexpr uint32_t CRC_TimeoutMs   = 2U;  // Calcul local in MFRC522, fara schimb radio.
+    constexpr uint32_t RFID_TimeoutMs  = 10U; // Anticoliziune, selectie, autentificare sau citire.
+    // Lasam timp pentru trimiterea cadrului si pentru scrierea pe card,
+    // care poate dura 10 ms inainte de confirmarea ACK.
+    constexpr uint32_t ACK_TimeoutMs   = 15U;
+    // La resetare asteptam de doua ori, o data cu antena oprita si o data
+    // dupa repornire. NXP AN12057, tabelul 1, indica minimum 5,1 ms pe etapa.
+    // 7 tick-uri asigura cel putin 6 ms indiferent de faza SysTick.
+    constexpr uint32_t RF_ResetDelayMs = 7U;
 
     constexpr uint8_t FIFO_Capacity = 64;
 

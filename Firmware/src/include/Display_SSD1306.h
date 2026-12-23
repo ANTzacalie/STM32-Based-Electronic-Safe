@@ -29,7 +29,7 @@ enum class EroareDisplay : uint8_t //lista de erori cu valori pe un octet
 class Display  
 {
     public:  // apelare din main sau clasele celorlalti colegi
-        // METODA 01: Display - Creeaza obiectul si pregateste in RAM o imagine goala, cu octetul de control I2C. Nu configureaza pinii si nu trimite nimic pe OLED; hardware-ul este pregatit ulterior prin begin.
+        // Constructorul pregateste imaginea in RAM. begin() configureaza pinii si panoul.
         Display();      //constructor
 
         // METODA 02: begin - Configureaza PB6/PB7 si I2C1, asteapta stabilizarea, cauta adresa OLED, trimite configurarea 128x32, afiseaza un cadru gol si porneste panoul. Returneaza true la succes sau false la primul esec, cu eroarea memorata.
@@ -41,7 +41,7 @@ class Display
         // METODA 05: setEnglish - Retine true pentru texte in engleza sau false pentru romana. Alegerea se aplica mesajelor cerute ulterior; metoda nu redeseneaza imediat ecranul si nu salveaza limba in Flash.
         void setEnglish(bool engleza); // Alege limba urmatoarelor texte; nu proceseaza taste sau meniuri.
         
-        // METODA 06: stergeBuffer - Pune zero in cei 512 octeti ai imaginii din RAM si pastreaza prefixul I2C pentru pixeli. Nu trimite nimic: textul deja vizibil pe OLED ramane pana cand se apeleaza afiseaza.
+        // METODA 06: stergeBuffer - Goleste imaginea din RAM. Nu trimite nimic: textul deja vizibil pe OLED ramane pana cand se apeleaza afiseaza.
         void stergeBuffer(); // Sterge doar imaginea din RAM, nu ecranul fizic.
 
         // METODA 07: stergeRand - Goleste in RAM numai cei 128 de octeti ai randului primit, numerotat 0..3, pastrand ceilalti trei randuri. Nu transmite pe OLED; pentru un rand invalid memoreaza ParametruInvalid si iese.
@@ -71,10 +71,10 @@ class Display
          // METODA: luminozitateMaxima - Apeleaza setLuminozitate cu valoarea CONTRAST_MAXIM, adica 255, si returneaza rezultatul. Nu numara apasarile pe #.
         bool luminozitateMaxima(); // Cere valoarea maxima aleasa pentru proiect.
 
-        // METODA: afiseaza - Verifica initializarea, selecteaza toate coloanele/paginile si trimite bufferul de 513 B: un octet de control plus 512 B de imagine. Returneaza succesul I2C si nu sterge imaginea dupa transmitere.
+        // METODA: afiseaza - Trimite paginile modificate in pachete scurte, fara a sterge imaginea din RAM.
         bool afiseaza(); // Trimite imaginea din RAM; nu o sterge dupa transmitere.
 
-        // METODA: modificaRand - Verifica randul 0..3, ii inlocuieste textul in RAM si trimite cadrul complet prin afiseaza. Continutul celorlalte trei randuri ramane la fel; returneaza false pentru rand invalid sau transfer esuat.
+        // METODA: modificaRand - Verifica randul 0..3, ii inlocuieste textul in RAM si trimite modificarile prin afiseaza. Continutul celorlalte trei randuri ramane la fel; returneaza false pentru rand invalid sau transfer esuat.
         bool modificaRand(uint8_t rand, const char* text); // Inlocuieste un rand si trimite noua imagine, pastrand celelalte randuri.
         
         // METODA: setPornit - Trimite comanda ON daca pornit=true sau OFF daca este false, dupa verificarea initializarii. Nu intrerupe alimentarea fizica si nu sterge bufferul imaginii; returneaza succesul transferului.
@@ -101,8 +101,7 @@ class Display
         bool afiseazaPasswordCorect(bool alarma = false); // Afiseaza un rezultat AUTH deja confirmat din exterior.
 
 
-        // METODA: afiseazaDeblocare - Deseneaza titlul si o bara de progres animata (12 segmente, ~780 ms blocante). Semnatura ramane neschimbata; nu comanda servo.
-        bool afiseazaDeblocare(); // Arata comanda servo in curs cu bara animata; nu comanda motorul.
+        bool afiseazaDeblocare(); // Un singur mesaj static, fara a comanda servoul.
        
         // METODA: afiseazaDeblocat - Afiseaza confirmarea comenzii servo si adauga indicatia *:SETARI numai daca indicatieSetari=true. Nu masoara fereastra de zece secunde sau pozitia usii; returneaza succesul afisarii.
         bool afiseazaDeblocat(); // Arata confirmarea comenzii, nu o usa detectata prin senzor.
@@ -119,8 +118,7 @@ class Display
         
 
 
-        // METODA: afiseazaCitireRFID - Afiseaza mesajul de citire RFID si, numai daca transferul reuseste, asteapta 1000 ms prin HAL_Delay. Revine cu true dupa pauza, lasand mesajul pe ecran; nu citeste si nu autorizeaza RFID.
-        bool afiseazaCitireRFID(); // Afiseaza asteptarea RFID si pastreaza mesajul cel putin o secunda.
+        bool afiseazaCitireRFID(); // Mesajul ramane vizibil pana la urmatoarea afisare.
         
         // METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si starea alarmei; afiseaza CARD CORECT (cu sau fara randul "Alarma dezactivata" sub alarma) sau varianta CARD INCORECT (cu titlu AVERTIZARE sub alarma). Returneaza succesul afisarii; rezultatul este decis de clasa din cititor_RFID.
         bool afiseazaRezultatRFID(bool acceptat, bool alarma = false);
@@ -197,7 +195,6 @@ class Display
         bool limbaEngleza = false; // False inseamna texte in romana, true inseamna engleza.
         EroareDisplay ultimaEroare = EroareDisplay::Neinitializat; // Retine o valoare din lista de erori, fara pointer la text.
 
-        uint8_t buffer[513] = {}; // Un octet de control I2C si 512 octeti pentru imagine.
         
 
         // Adresele si comenzile au nume proprii, ca sa nu fie ascunse in functii.
@@ -248,12 +245,19 @@ class Display
         static const uint8_t INALTIME = 32; // Numarul liniilor de pixeli.
 
         static const uint16_t OCTETI_IMAGINE = 512; // Memoria imaginii: 128*32/8.
-        static const uint16_t OCTETI_TRANSMISIE = 513; // Imaginea plus un octet de control I2C.
-        static const uint32_t VITEZA_I2C = 100000; // Frecventa magistralei, in Hz.
-        static const uint32_t TIMEOUT_I2C_MS = 100; // Limita de asteptare a unui transfer HAL, in milisecunde.
+        // O pagina contine 128 de coloane a cate 8 pixeli verticali.
+        // In buffer pastram doar pixelii. Fiecare pachet I2C primeste propriul prefix.
+        uint8_t buffer[OCTETI_IMAGINE] = {};
+        // Bitii 0..3 indica paginile de trimis. De exemplu, 0b0101 selecteaza
+        // paginile 0 si 2, adica liniile 0..7 si 16..23 ale ecranului.
+        uint8_t paginiModificate = 0;
+        // Adresa, prefixul si 32 de octeti de imagine ocupa 34 * 9 impulsuri
+        // cu tot cu ACK, aproximativ 0,765 ms la 400 kHz, fara timpul software.
+        static const uint8_t OCTETI_PACHET = 32;
+        static const uint32_t VITEZA_I2C = 400000; // Frecventa magistralei, in Hz.
+        static const uint32_t TIMEOUT_I2C_MS = 2; // Limita de asteptare a unui transfer HAL, in milisecunde.
         static const uint32_t STABILIZARE_OLED_MS = 100; // Pauza de pornire pentru stabilizarea OLED-ului.
 
-        static const uint32_t AFISARE_RFID_MS = 1000; // O secunda pentru mesajul de citire RFID cerut.
 
         static const uint8_t litere[26][5]; // Font constant pentru majusculele A..Z.
         static const uint8_t cifre[10][5]; // Font constant pentru cifrele 0..9.
@@ -265,8 +269,11 @@ class Display
         // METODA: initializarePini - Activeaza ceasurile GPIOB/AFIO, pastreaza I2C1 neremapat si configureaza PB6/PB7 ca alternate function open-drain prin HAL. Nu configureaza pinii componentelor colegilor si nu returneaza o valoare.
         void initializarePini(); // Configureaza numai PB6 si PB7 pentru I2C1.
 
-        // METODA: initializareI2C - Activeaza I2C1, completeaza handle-ul HAL pentru 100 kHz si adrese pe sapte biti, apoi aplica HAL_I2C_Init. Returneaza true la succes sau false cu InitializareI2CEsuata memorata; nu detecteaza OLED-ul.
+        // METODA: initializareI2C - Activeaza I2C1, completeaza handle-ul HAL pentru 400 kHz si adrese pe sapte biti, apoi aplica HAL_I2C_Init. Returneaza true la succes sau false cu InitializareI2CEsuata memorata; nu detecteaza OLED-ul.
         bool initializareI2C(); // Completeaza handle-ul si apeleaza HAL_I2C_Init.
+
+        // Verifica daca putem incepe urmatorul pachet si limiteaza asteptarea pe BUSY.
+        bool asteaptaI2CLiber();
 
         // METODA: cautaOLED - Incearca adresele numite 0x3C si 0x3D, transformate in format HAL, si pastreaza adresa care raspunde. Returneaza true la primul ACK; altfel memoreaza DisplayFaraRaspuns si returneaza false.
         bool cautaOLED(); // Incearca cele doua adrese numite mai sus.
@@ -274,7 +281,7 @@ class Display
         // METODA: configureazaOLED - Construieste pachetul de comenzi numite pentru SSD1306 128x32: orientare, adresare, contrast initial si parametrii panoului. Il trimite prin transmite si returneaza rezultatul; nu porneste aici logica seifului.
         bool configureazaOLED(); // Trimite secventa SSD1306 pentru 128x32.
 
-        // METODA: transmite - Primeste un pachet intern si lungimea lui si il trimite prin HAL_I2C_Master_Transmit cu timeout de 100 ms. La esec retrage initializat si retine timeout/comenzi/imagine; la succes retine NicioEroare si returneaza true.
+        // METODA: transmite - Primeste un pachet intern si lungimea lui si il trimite prin HAL_I2C_Master_Transmit cu timeout pe pachet. La esec retrage initializat si retine timeout/comenzi/imagine; la succes retine NicioEroare si returneaza true.
         bool transmite(uint8_t* date, uint16_t lungime); // Singurul loc care trimite un pachet prin HAL_I2C_Master_Transmit.
 
         // METODA: coloanaCaracter - Primeste un caracter pregatit si o coloana interna 0..4 si returneaza masca celor opt pozitii verticale din font. Cauta litere/cifre/semne si returneaza zero pentru spatiu sau simbol nesuportat; nu deseneaza singura.
