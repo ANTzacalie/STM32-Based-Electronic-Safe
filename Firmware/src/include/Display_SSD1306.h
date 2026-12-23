@@ -84,95 +84,37 @@ class Display
         bool afiseazaMesaj(const char* rand1, const char* rand2, const char* rand3, const char* rand4); // Compune si afiseaza patru randuri.
 
 
-        // METODA: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite; limiteaza titlul la 18 caractere pentru a lasa loc pictogramei. Nu calculeaza ora/procentul si nu detecteaza usa; returneaza succesul trimiterii cadrului.
-        bool afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie); // Primeste datele de afisat; nu le calculeaza.
-
-        // METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3 si vizibilitatea cursorului; construieste asteriscurile si afiseaza macheta Password. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
-        bool afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma = false); // Arata asteriscurile si valorile primite, fara Password real.
-
-        // METODA: modificaPassword - Primeste lungimea 0..12 si faza cursorului, pregateste noua masca si inlocuieste numai randul al doilea prin modificaRand. Pastreaza titlul si instructiunile; nu adauga sau sterge cifre reale dintr-o parola.
-        
-        bool modificaPassword(uint8_t lungime, bool cursor); // Inlocuieste numai randul asteriscurilor, pastrand titlul si instructiunile.
-        // METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3 si afiseaza mesajul Password incorect, numarul si invitatia de reincercare. Nu scade contorul; refuza valori invalide sau returneaza succesul afisarii.
-        
-        bool afiseazaPasswordIncorect(uint8_t incercari, bool alarma = false, uint8_t lungime = 3, bool cursor = true); // Afiseaza incercarile primite, fara sa le scada.
-        
-        // METODA: afiseazaPasswordCorect - Afiseaza mesajul ca Password-ul a fost acceptat deja de modulul AUTH si returneaza succesul afisarii. Nu verifica parola si nu comanda servo.
-        bool afiseazaPasswordCorect(bool alarma = false); // Afiseaza un rezultat AUTH deja confirmat din exterior.
-
-
-        bool afiseazaDeblocare(); // Un singur mesaj static, fara a comanda servoul.
-       
-        // METODA: afiseazaDeblocat - Afiseaza confirmarea comenzii servo si adauga indicatia *:SETARI numai daca indicatieSetari=true. Nu masoara fereastra de zece secunde sau pozitia usii; returneaza succesul afisarii.
-        bool afiseazaDeblocat(); // Arata confirmarea comenzii, nu o usa detectata prin senzor.
-
-        // METODA: afiseazaIncuiere - Afiseaza incuierea in curs si asteptarea raspunsului CONTROL, apoi returneaza succesul afisarii. Nu porneste motorul si nu decide cand trebuie incuiat seiful.
-        bool afiseazaIncuiere(const char* ora = "23:44", const char* data = "06/11/2026"); // Arata incuierea in curs, fara PWM.
-        
-        // METODA: afiseazaAlarma - Afiseaza starea de alarma activa: "AVERTIZARE" / "ALARMA PORNITA" / "Se asteapta cod/card". Este starea de intrare in modul alarma, inainte de prima interactiune a utilizatorului. Cand activa=false, arata "ALARMA OPRITA" (rezerva pentru reset explicit). Nu controleaza buzzerul; returneaza succesul afisarii.
+        // Ecranele folosesc patru randuri a cate 21 de caractere.
+        bool afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie);
+        bool afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma = false);
+        bool afiseazaCodSetari(uint8_t lungime, bool cursor);
+        bool modificaPassword(uint8_t lungime, bool cursor);
+        bool afiseazaPasswordIncorect(uint8_t incercari, bool alarma = false, uint8_t lungime = 3, bool cursor = true);
+        bool afiseazaPasswordCorect(bool alarma = false);
+        bool afiseazaSimbol(bool succes); // Bifa pentru succes, X pentru refuz.
+        bool afiseazaDeblocare(uint8_t segmente = 7); // 0..14, un cadru la fiecare apel.
+        bool afiseazaDeblocat();
+        bool afiseazaIncuiere(const char* ora = "23:44", const char* data = "06/11/2026");
         bool afiseazaAlarma(bool activa);
-
-        // METODA: afiseazaBlocare - primeste 0..300 de secunde si starea alarmei, afiseaza interfata de blocare sau avertizarea cu alarma, nu numara timpul si nu controleaza buzzerul.
-        bool afiseazaBlocare(uint16_t secunde, bool alarma); // Formateaza 0..300 s primite; nu numara timpul.
-
-        
-
-
-        bool afiseazaCitireRFID(); // Mesajul ramane vizibil pana la urmatoarea afisare.
-        
-        // METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si starea alarmei; afiseaza CARD CORECT (cu sau fara randul "Alarma dezactivata" sub alarma) sau varianta CARD INCORECT (cu titlu AVERTIZARE sub alarma). Returneaza succesul afisarii; rezultatul este decis de clasa din cititor_RFID.
+        bool afiseazaBlocare(uint16_t secunde, bool alarma);
+        bool afiseazaCitireRFID();
         bool afiseazaRezultatRFID(bool acceptat, bool alarma = false);
-       
-        // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
-        bool afiseazaEroareRFID(); // Prezinta eroarea de citire RFID, distincta de un rezultat neautorizat.
-
-
-        // METODA: afiseazaSetari - Afiseaza meniul cu 1.Schimbare cod/card, 2.Limba, 3.Data/Ora si 4.Inapoi. Returneaza succesul afisarii; nu citeste optiunea apasata si nu deschide singura un submeniu.
-        bool afiseazaSetari(); // Deseneaza meniul principal, fara navigare.
-
-        // METODA: afiseazaMeniuPasswordRFID - Afiseaza submeniul cu 1.Schimbare cod, 2.Schimbare card si 3.Inapoi, apoi returneaza succesul afisarii. Nu modifica parola, nu inroleaza RFID si nu interpreteaza tastele.
-        bool afiseazaMeniuPasswordRFID(); // Deseneaza optiunile de schimbare Password/RFID.
-
-        // METODA: afiseazaPasswordNou - Afiseaza introducerea sau repetarea unui cod de 12 cifre.
-        bool afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor); // Deseneaza introducerea sau repetarea Password-ului nou.
-
-        // METODA: afiseazaPasswordDiferit - Afiseaza nepotrivirea celor doua Password-uri si solicitarea de reincercare, apoi returneaza succesul afisarii. Comparatia a fost facuta de logica viitoare, nu aici.
-        bool afiseazaPasswordDiferit(); // Prezinta nepotrivirea decisa de alta clasa, fara sa compare Password-uri.
-        
-        // METODA: afiseazaPasswordSalvat - Primeste succes=true/false si afiseaza confirmarea salvarii Password-ului sau eroarea salvarii. Returneaza succesul afisarii, fara sa scrie sau sa verifice memoria Flash.
-        bool afiseazaPasswordSalvat(bool succes); // Prezinta rezultatul salvarii, fara scriere Flash.
-
-        // METODA: afiseazaMemorareRFID cere apropierea cardului sau afiseaza memorarea in curs. Nu controleaza cititorul RFID si nu salveaza cardul.
+        bool afiseazaEroareRFID();
+        bool afiseazaSetari();
+        bool afiseazaMeniuPasswordRFID();
+        bool afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor);
+        bool afiseazaPasswordDiferit();
+        bool afiseazaPasswordSalvat(bool succes);
         bool afiseazaMemorareRFID(bool seSalveaza);
-
-        // METODA: afiseazaRFIDSalvat - Afiseaza confirmarea memorarii reusite sau eroarea de memorare.
         bool afiseazaRFIDSalvat(bool succes);
-
-        // METODA: afiseazaEroareCitireRFID - Afiseaza eroarea de citire si solicita apropierea din nou a cardului.
         bool afiseazaEroareCitireRFID();
-
-
-
-        // METODA: afiseazaMeniuLimba - Afiseaza optiunile 1.Romana, 2.English si 3.Inapoi si returneaza succesul afisarii. Nu alege limba dupa taste; alegerea se transmite separat prin setEnglish.
-        bool afiseazaMeniuLimba(); // Deseneaza lista limbilor.
-        
-        // METODA: afiseazaLimbaSchimbata - Afiseaza confirmarea in limba deja retinuta de setEnglish si returneaza succesul afisarii. Nu schimba singura preferinta si nu o salveaza dupa oprirea alimentarii.
-        bool afiseazaLimbaSchimbata(); // Confirma vizual limba deja selectata prin setEnglish.
-
-       
-        // METODA: afiseazaMeniuDataOra - Afiseaza optiunile 1.Data, 2.Ora si 3.Inapoi, apoi returneaza succesul afisarii. Nu citeste taste si nu acceseaza RTC-ul.
-        bool afiseazaMeniuDataOra(); // Deseneaza meniul pentru data si ora.
-        
-        // METODA: afiseazaEditareData - Primeste data ca text si o afiseaza sub titlul de modificare data, apoi returneaza succesul afisarii. Nu valideaza zile/luni, nu editeaza cifre si nu salveaza valoarea.
-        bool afiseazaEditareData(const char* data); // Arata textul datei primit, fara calendar sau RTC.
-        
-        // METODA: afiseazaEditareOra - Primeste ora ca text, inclusiv eventualul cursor pregatit de apelant, si o afiseaza sub titlul de modificare ora. Returneaza succesul afisarii, fara sa numere secunde sau sa regleze RTC-ul.
-        bool afiseazaEditareOra(const char* ora); // Arata textul orei primit, fara sa avanseze secundele.
-        
-        // METODA: afiseazaDataOraSalvate - Primeste succes=true/false si afiseaza data/ora actualizate sau eroare de reglare. Returneaza succesul afisarii; setarea si salvarea valorilor sunt efectuate de alt modul.
-        bool afiseazaDataOraSalvate(bool succes); // Prezinta rezultatul reglarii efectuate de logica viitoare.
-
-
+        bool afiseazaMeniuLimba();
+        bool afiseazaLimbaSchimbata();
+        bool afiseazaDataOra(const char* ora, const char* data);
+        bool afiseazaMeniuDataOra();
+        bool afiseazaEditareData(const char* data);
+        bool afiseazaEditareOra(const char* ora);
+        bool afiseazaDataOraSalvate(bool succes);
 
         // METODA: afiseazaEroare - Primeste textul unui detaliu si il afiseaza sub titlul Eroare sistem. Returneaza succesul afisarii; daca insusi OLED-ul nu comunica, mesajul nu poate fi garantat vizibil.
         bool afiseazaEroare(const char* detaliu); // Afiseaza o eroare daca OLED-ul mai poate comunica.
@@ -296,8 +238,10 @@ class Display
         // METODA: alegeText - Primeste doua texte constante si returneaza adresa textului englezesc daca limbaEngleza=true, altfel a celui romanesc. Nu copiaza textul, nu aloca memorie si nu schimba limba.
         const char* alegeText(const char* romana, const char* engleza) const; // Alege o eticheta dupa limba, fara navigare sau stocare.
        
-        // METODA: deseneazaBaterie - Deseneaza in RAM conturul, borna si umplerea bateriei din procentul primit 0..100. Pentru valida=false sau procent peste 100 pune ?; nu citeste ADC, nu calculeaza procentul real si nu transmite separat.
-        void deseneazaBaterie(bool valida, uint8_t procent); // Deseneaza numai pictograma bateriei din datele primite.
+        uint8_t randMasca = 2; // Randul actualizat de modificaPassword().
+        void formatDataOra(char rand[22], const char* ora, const char* data, bool editare);
+
+        void deseneazaBaterie(bool valida, uint8_t procent); // Procentul bateriei in dreapta sus.
 
         // METODA: pregatestePassword - Completeaza tabloul primit cu lungime asteriscuri si adauga _ daca cursor=true si lungime este sub 12. Este apelata intern cu lungime validata si tablou initializat cu zero; nu primeste parola reala si nu transmite pe OLED.
         void pregatestePassword(char* text, uint8_t lungime, bool cursor); // Pregateste numai asteriscurile si cursorul, fara Password real.

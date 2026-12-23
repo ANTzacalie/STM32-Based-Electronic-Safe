@@ -53,56 +53,6 @@ const uint8_t Display::cifre[10][5] = // Defineste cele zece cifre in aceeasi or
 
 const uint8_t Display::mastiPixeli[8] = {1, 2, 4, 8, 16, 32, 64, 128}; // Valorile celor opt biti, de jos in sus.
 
-/*
-
-
-
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
-
-
-
-            MARIO!, INTERFATA TREBUIE SA ARATE CA SI IN DIAGRAMA CU INTERFETE, AIA FACUTA DE TINE, NU DUPA URECHE!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
-
-
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
-
-
-
-*/
 
 // Prima afisare trebuie sa sincronizeze toate paginile din RAM cu panoul.
 Display::Display()
@@ -546,6 +496,17 @@ uint8_t Display::coloanaCaracter(char caracter, uint8_t coloana) const // Cauta 
     switch (caracter) // Alege semnele folosite de machetele seifului.
     { // selectia semnelor.
     
+    // Semnele folosite pentru cod, progres si procentul bateriei.
+    case '>': return coloana < 4 ? uint8_t((1U << coloana) | (64U >> coloana)) : 0;
+    case '!': return coloana == 2 ? 95 : 0;
+    case '[': return coloana == 1 ? 127 : (coloana == 2 ? 65 : 0);
+    case ']': return coloana == 3 ? 127 : (coloana == 2 ? 65 : 0);
+    case '%':
+    {
+        const uint8_t desen[] = {99, 19, 8, 100, 99};
+        return desen[coloana];
+    }
+
     case '*': // Desenul asteriscului care mascheaza Password-ul.
     { // tabloul local al asteriscului.
         const uint8_t desen[] = {20, 8, 62, 8, 20}; // Cinci coloane, fiecare cu pixeli codificati pe biti.
@@ -609,67 +570,61 @@ const char* Display::alegeText(const char* romana, const char* engleza) const //
     return romana; // In celalalt caz intoarce textul romanesc.
 }
 
-/*
+// Ora si data ocupa impreuna un singur rand de cel mult 21 de caractere.
+void Display::formatDataOra(char rand[22], const char* ora, const char* data, bool editare)
+{
+    snprintf(rand, 22, "%.5s%s%.10s", ora ? ora : "xx:xx",
+             editare ? " - " : "  ", data ? data : "xx/xx/xxxx");
+}
 
-    Respecta lungimea de 21 charactere in afisarea pe ecran, altfel functia nu este conforma cu SSD1306;
-
-*/
-
-
-// METODA: afiseazaPrincipal - Afiseaza starea, ora, data si bateria primite.
 bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* data, bool baterieValida, uint8_t baterie)
 {
+    char titlu[17] = {};
+    char timp[22] = {};
+    snprintf(titlu, sizeof titlu, "%.16s", stare ? stare : alegeText("SEIF BLOCAT", "SAFE LOCKED"));
+    formatDataOra(timp, ora, data, false);
     stergeBuffer();
-
-    char titlu[19] = {};       // Lasa loc pentru 18 caractere si terminator, ca bateria sa incapa in dreapta.
-
-    if (stare != nullptr)      // Verifica existenta textului de stare.
-    {
-        snprintf(titlu, sizeof titlu, "%s", stare); // Copiaza titlul cu limita cunoscuta, fara depasirea tabloului.
-    }
-
-    scrieText(0, 0, titlu); // Afiseaza exact starea furnizata de logica viitoare.
-    deseneazaBaterie(baterieValida, baterie); // Deseneaza procentul furnizat de alimentare sau ?.
-    scrieText(0, 8, ora); // Ora este text primit, nu un ceas calculat in aceasta clasa.
-    scrieText(0, 16, data); // Data este text primit, fara calendar sau RTC.
-    scrieText(0, 24, alegeText("Codul/cardul pt. deschide", "Code/card to unlock")); // Alege textul in functie de limba folosind denumirile cerute pentru cele doua cai de acces.
+    scrieRand(0, titlu);
+    deseneazaBaterie(baterieValida, baterie);
+    scrieRand(1, timp);
+    scrieRand(2, alegeText("Cod/card pt. deschide", "Code/card to unlock"));
+    scrieRand(3, alegeText("Ap.* 10sec pt setari", "Hold * 10s: settings"));
     return afiseaza();
 }
 
-
-// METODA: afiseazaPassword - Primeste lungimea 0..12, incercarile 0..3, vizibilitatea cursorului si starea alarmei; construieste asteriscurile si afiseaza macheta Password. Sub alarma, titlul devine AVERTIZARE si dispare randul cu instructiuni. Nu primeste parola reala si nu autentifica; refuza valori invalide sau returneaza rezultatul afisarii.
+// Pe toate ecranele de introducere memoram randul mastii pentru modificaPassword().
 bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, bool alarma)
-{ 
-    if (lungime > 12 || incercari > 3) // Protejeaza tabloul de asteriscuri si contractul de afisare.
-    { 
-        setEroare(EroareDisplay::ParametruInvalid); // Retine eroarea de date vizuale, nu Password incorect.
-        return false; // Nu schimba imaginea veche.
-    } 
-    
-    char masca[14] = {}; // Rezerva asteriscurile, cursorul si terminatorul zero.
-    char randIncercari[22] = {}; // Rezerva un rand de 21 de caractere plus terminator.
-    pregatestePassword(masca, lungime, cursor); // Construieste sirul mascat.
-    snprintf(randIncercari, sizeof randIncercari, "%s: %u", alegeText("INCERCARI", "ATTEMPTS"), unsigned(incercari)); // Formateaza numarul de incercari.
-    
-    if (alarma == true) // Varianta cu alarma activa, conform diagramei.
-    { 
-        return afiseazaMesaj(
-            alegeText("AVERTIZARE", "WARNING"),
-            alegeText("Introducere cod:", "Enter code:"),
-            masca,
-            "" // Fara instructiuni *:STERGE #:LUMINA in modul alarma.
-        );
-    } 
-    
-    return afiseazaMesaj(
-        alegeText("Introducere parola:", "Password input:"),
-        masca,
-        randIncercari,
-        alegeText("*:STERGE #:LUMINA", "*:DELETE #:BRIGHT")
-    );
-} 
+{
+    if (lungime > 12 || incercari > 3)
+    {
+        setEroare(EroareDisplay::ParametruInvalid);
+        return false;
+    }
+    char masca[16] = {};
+    pregatestePassword(masca, lungime, cursor);
+    randMasca = 2;
+    if (alarma)
+        return afiseazaMesaj(alegeText("AVERTIZARE", "WARNING"),
+                             alegeText("Introducere cod:", "Enter code:"), masca, "");
 
-// METODA: modificaPassword - Primeste lungimea 0..12 si faza cursorului, pregateste noua masca si inlocuieste numai randul al doilea prin modificaRand. Pastreaza titlul si instructiunile; nu adauga sau sterge cifre reale dintr-o parola.
+    char ramase[22] = {};
+    snprintf(ramase, sizeof ramase, "%s: %u", alegeText("Incercari", "Attempts"), unsigned(incercari));
+    return afiseazaMesaj(alegeText("Introducere parola:", "Enter password:"), "", masca, ramase);
+}
+
+bool Display::afiseazaCodSetari(uint8_t lungime, bool cursor)
+{
+    if (lungime > 12)
+    {
+        setEroare(EroareDisplay::ParametruInvalid);
+        return false;
+    }
+    char masca[16] = {};
+    pregatestePassword(masca, lungime, cursor);
+    randMasca = 2;
+    return afiseazaMesaj("", alegeText("Introduceti codul:", "Enter code:"), masca, "");
+}
+
 bool Display::modificaPassword(uint8_t lungime, bool cursor)
 {
     if (lungime > 12) // Nu permite scrierea unui sir de peste 12 caractere mascate.
@@ -677,97 +632,90 @@ bool Display::modificaPassword(uint8_t lungime, bool cursor)
         setEroare(EroareDisplay::ParametruInvalid); // Memoreaza problema parametrului.
         return false; // Pastreaza imaginea anterioara.
     } 
-    char masca[14] = {}; // Pregateste un sir gol suficient pentru masca si cursor.
+    char masca[16] = {}; // Pregateste un sir gol suficient pentru masca si cursor.
     pregatestePassword(masca, lungime, cursor); // Creeaza noul desen al introducerii.
-    return modificaRand(1, masca); // Schimba randul al doilea, pastrand titlul si celelalte informatii.
+    return modificaRand(randMasca, masca); // Actualizam numai randul cu asteriscuri.
 } 
 
 
 
-// METODA: afiseazaPasswordIncorect - Primeste incercarile ramase 0..3, starea alarmei, lungimea introdusa si faza cursorului; afiseaza mesajul de cod incorect cu masca de asteriscuri. Sub alarma, titlul devine AVERTIZARE si se adauga un rand suplimentar. Nu scade contorul.
+
 bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t lungime, bool cursor)
-{ 
-    if (incercari > 3 || lungime > 12) // Verifica ambele limite de contract.
-    { 
-        setEroare(EroareDisplay::ParametruInvalid); // Memoreaza eroarea parametrului, nu o noua greseala AUTH.
-        return false; // Pastreaza imaginea anterioara.
-    } 
-    
-    char masca[14] = {}; // Masca de asteriscuri pentru afisare.
-    pregatestePassword(masca, lungime, cursor); // Construieste sirul mascat cu cursorul curent.
-    
-    char randIncercari[26] = {}; // "Mai aveti N incercari" + terminator.
-    snprintf(randIncercari, sizeof randIncercari, "%s %u %s",
-             alegeText("Mai aveti", "You have"),
-             unsigned(incercari),
-             alegeText("incercari", "attempts"));
-    
-    char randReincercati[24] = {}; // "Reincercati: ***" + terminator.
-    snprintf(randReincercati, sizeof randReincercati, "%s: %s",
-             alegeText("Reincercati", "Try again"),
-             masca);
-    
-    if (alarma == true) // Varianta cu alarma activa, conform diagramei (4 randuri).
-    { 
-        return afiseazaMesaj(
-            alegeText("AVERTIZARE", "WARNING"),
-            alegeText("Cod incorect", "Wrong code"),
-            randIncercari,
-            randReincercati
-        );
-    } 
-    
-    return afiseazaMesaj(
-        alegeText("COD INCORECT!", "INCORRECT CODE!"),
-        randIncercari,
-        randReincercati,
-        ""
-    );
-} 
-
-// METODA: afiseazaPasswordCorect - Afiseaza mesajul ca Password-ul a fost acceptat de modulul AUTH. Daca alarma este activa, adauga randul "Alarma dezactivata" (conform diagramei). Nu verifica parola si nu comanda servo.
-bool Display::afiseazaPasswordCorect(bool alarma)
-{ 
-    if (alarma == true) // Varianta cu alarma activa, conform diagramei.
-    { 
-        return afiseazaMesaj(
-            alegeText("COD CORECT", "CORRECT CODE"),
-            alegeText("Alarma dezactivata", "Alarm deactivated"),
-            "",
-            ""
-        );
-    } 
-    
-    return afiseazaMesaj(alegeText("COD CORECT", "CORRECT CODE"), "", "", "");
-} 
-
-
-// Durata miscarii este gestionata de servo, independent de afisare.
-bool Display::afiseazaDeblocare()
 {
-    return afiseazaMesaj(alegeText("Se deschide seiful...", "Safe is opening..."), "", "", "");
+    if (incercari > 3 || lungime > 12)
+    {
+        setEroare(EroareDisplay::ParametruInvalid);
+        return false;
+    }
+    char masca[16] = {};
+    char ramase[22] = {};
+    pregatestePassword(masca, lungime, cursor);
+    snprintf(ramase, sizeof ramase, "%s %u %s", alegeText("Mai aveti", "You have"),
+             unsigned(incercari), incercari == 1 ? alegeText("incercare", "attempt")
+                                                 : alegeText("incercari", "attempts"));
+    randMasca = alarma ? 3 : 2;
+    if (alarma)
+        return afiseazaMesaj(alegeText("Cod incorect", "Wrong code"), ramase,
+                             alegeText("Reincercati:", "Try again:"), masca);
+    return afiseazaMesaj(alegeText("COD INCORECT!", "WRONG CODE!"), ramase, masca, "");
 }
 
-// METODA: afiseazaDeblocat - Afiseaza confirmarea deblocarii si indicatiile pentru utilizator.
+// Bifa si X sunt desenate in centrul panoului cu linii de trei pixeli.
+bool Display::afiseazaSimbol(bool succes)
+{
+    stergeBuffer();
+    for (int d = -1; d <= 1; ++d)
+    {
+        if (succes)
+        {
+            for (int i = 0; i <= 8; ++i)
+                deseneazaPixel(51 + i, 16 + i + d);
+            for (int i = 0; i <= 17; ++i)
+                deseneazaPixel(59 + i, 24 - i + d);
+        }
+        else
+        {
+            for (int i = 0; i < 20; ++i)
+            {
+                deseneazaPixel(54 + i, 6 + i + d);
+                deseneazaPixel(54 + i, 25 - i + d);
+            }
+        }
+    }
+    return afiseaza();
+}
+
+bool Display::afiseazaPasswordCorect(bool /*alarma*/)
+{
+    return afiseazaSimbol(true);
+}
+
+// Apelantul decide cand avanseaza bara. Fiecare apel trimite un singur cadru.
+bool Display::afiseazaDeblocare(uint8_t segmente)
+{
+    if (segmente > 14)
+    {
+        setEroare(EroareDisplay::ParametruInvalid);
+        return false;
+    }
+    char bara[] = "[--------------]";
+    for (uint8_t i = 0; i < segmente; ++i)
+        bara[1 + i] = '#';
+    return afiseazaMesaj("", alegeText("Se deschide seiful...", "Safe is opening..."), "", bara);
+}
+
 bool Display::afiseazaDeblocat()
 {
-    return afiseazaMesaj(
-        alegeText("SEIF DESCHIS", "SAFE OPENED"),
-        alegeText("[10sec]*->SETARI", "[10sec]*->SETTINGS"),
-        alegeText("Inchideti usa ptr blocare", "Close door to lock"),
-        ""
-    );
+    return afiseazaMesaj("", alegeText("SEIF DESCHIS", "SAFE OPENED"), "", "");
 }
 
-// METODA: afiseazaIncuiere - Afiseaza incuierea in curs si asteptarea raspunsului CONTROL, apoi returneaza succesul afisarii. Nu porneste motorul si nu decide cand trebuie incuiat seiful.
-bool Display::afiseazaIncuiere(const char* ora , const char* data ) // Prezinta comanda de incuiere in curs.
-{ 
-    return afiseazaMesaj(
-        alegeText("SEIF INCHIS...", "SAFE CLOSED..."), 
-        alegeText("Se blocheaza...", "Locking..."), 
-        ora, 
-        data); // Trimite numai textul si returneaza succesul comunicatiei.
-} 
+bool Display::afiseazaIncuiere(const char* ora, const char* data)
+{
+    char timp[22] = {};
+    formatDataOra(timp, ora, data, false);
+    return afiseazaMesaj("", alegeText("SEIF INCHIS", "SAFE CLOSED"),
+                         alegeText("Se blocheaza...", "Locking..."), timp);
+}
 
 // METODA: afiseazaAlarma - Afiseaza starea de alarma activa: "AVERTIZARE" / "ALARMA PORNITA" / "Se asteapta cod/card". Este starea de intrare in modul alarma, inainte de prima interactiune. Cand activa=false, arata "ALARMA OPRITA" (rezerva). Nu controleaza buzzerul; returneaza succesul afisarii.
 bool Display::afiseazaAlarma(bool activa)
@@ -803,11 +751,11 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
     uint16_t minute = secunde / 60;
     uint16_t restSecunde = secunde % 60;
 
-    char timp[20] = {};
-    snprintf(timp, sizeof timp, "%s%02u:%02u",
+    char timp[22] = {};
+    snprintf(timp, sizeof timp, "%s%02u:%02u %s",
              alegeText("Asteptati: ", "Wait: "),
              unsigned(minute),
-             unsigned(restSecunde));
+             unsigned(restSecunde), alegeText("sau", "or"));
 
     if (alarma == false)
     {
@@ -820,7 +768,7 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
     }
 
     return afiseazaMesaj(
-        alegeText("AVERTIZARE SEIF BLOCAT", "WARNING SAFE LOCK"),
+        alegeText("SEIF BLOCAT - WARN", "WARNING SAFE LOCK"),
         alegeText("ALARMA PORNITA", "ALARM ACTIVE"),
         timp,
         alegeText("Apropiati cardul", "Present card")
@@ -831,51 +779,15 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
 
 
 
-// Mesajul ramane pe OLED pana cand apelantul afiseaza rezultatul.
 bool Display::afiseazaCitireRFID()
 {
-    return afiseazaMesaj(
-        alegeText("Citire card RFID", "Reading RFID CARD"),
-        alegeText("Asteptati citirea acestuia...", "Please wait for reading..."),
-        "",
-        ""
-    );
+    return afiseazaMemorareRFID(false);
 }
 
-// METODA: afiseazaRezultatRFID - Primeste acceptat=true/false si starea alarmei; afiseaza varianta corespunzatoare din diagrama. Sub alarma: CARD CORECT devine CARD CORECT + "Alarma dezactivata", iar CARD INCORECT primeste titlul AVERTIZARE. Fara alarma: cele doua variante simple. Returneaza succesul afisarii; rezultatul este decis de clasa din cititor_RFID.
-bool Display::afiseazaRezultatRFID(bool acceptat, bool alarma)
+bool Display::afiseazaRezultatRFID(bool acceptat, bool /*alarma*/)
 {
-    if (acceptat == true) // Card acceptat de cititorul RFID.
-    { 
-        if (alarma == true) // Varianta cu alarma activa (conform diagramei).
-        { 
-            return afiseazaMesaj(
-                alegeText("CARD CORECT", "CARD ACCEPTED"),
-                alegeText("Alarma dezactivata", "Alarm deactivated"),
-                "",
-                ""
-            );
-        } 
-        return afiseazaMesaj(alegeText("CARD CORECT", "CARD ACCEPTED"), "", "", ""); 
-    } 
-    
-    if (alarma == true) // Varianta cu alarma activa pentru card incorect (conform diagramei).
-    { 
-        return afiseazaMesaj(
-            alegeText("AVERTIZARE", "WARNING"),
-            alegeText("CARD INCORECT", "INVALID CARD"),
-            alegeText("sau citire esuata", "OR READING FAILED"),
-            ""
-        );
-    } 
-    
-    return afiseazaMesaj(
-        alegeText("CARD INCORECT", "INVALID CARD"),
-        alegeText("sau citire esuata", "OR READING FAILED"),
-        alegeText("Reincercati", "TRY AGAIN"),
-        ""
-    ); 
-} 
+    return afiseazaSimbol(acceptat);
+}
 
 // METODA: afiseazaEroareRFID - Afiseaza o eroare tehnica de citire RFID si cere reapropierea lui, apoi returneaza succesul afisarii. Nu o transforma intr-o incercare Password gresita si nu reinitializeaza cititorul.
 bool Display::afiseazaEroareRFID() // Prezinta distinct o eroare tehnica de citire RFID.
@@ -896,10 +808,10 @@ bool Display::afiseazaEroareRFID() // Prezinta distinct o eroare tehnica de citi
 bool Display::afiseazaSetari() // Deseneaza meniul principal, fara procesarea tastelor.
 { 
     return afiseazaMesaj(
-        alegeText("SETARI", "SETTINGS"), 
-        alegeText("1.Schimbare codul/cardul", "1.Set code/card"), 
-        alegeText("2.LIMBA 3.DATA/ORA", "2.LANGUAGE 3.DATE/TIME"), 
-        alegeText("4.INAPOI", "4.BACK")
+        alegeText("Setari:     4.Inapoi", "Settings:      4.Back"),
+        alegeText("1.Schimbare cod/card", "1.Set code/card"),
+        alegeText("2.Limba", "2.Language"),
+        alegeText("3.Data si ora", "3.Date and time")
     ); // Trimite numai textul si returneaza succesul comunicatiei.
 } 
 
@@ -910,7 +822,7 @@ bool Display::afiseazaSetari() // Deseneaza meniul principal, fara procesarea ta
 bool Display::afiseazaMeniuPasswordRFID() // Deseneaza submeniul schimbarii credentialelor.
 { 
     return afiseazaMesaj(
-        alegeText("Codul/Cardul", "Code/Card"), 
+        alegeText("Codul/Cardul:", "Code/Card:"),
         alegeText("1.Schimbare cod", "1.Change code"),
         alegeText("2.Schimbare card", "2.Change card"), 
         alegeText("3.INAPOI", "3.BACK")
@@ -918,7 +830,6 @@ bool Display::afiseazaMeniuPasswordRFID() // Deseneaza submeniul schimbarii cred
 } 
 
 
-// METODA: afiseazaPasswordNou - Afiseaza introducerea sau repetarea unui cod de 12 cifre.
 bool Display::afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor)
 {
     if (lungime > 12)
@@ -927,80 +838,27 @@ bool Display::afiseazaPasswordNou(uint8_t lungime, bool repetare, bool cursor)
         return false;
     }
 
-    char masca[13] = {};
-
-    for (uint8_t i = 0; i < 12; i++)
-    {
-       if (i < lungime)
-        {
-            masca[i] = '*';
-        }
-       else
-        {
-            masca[i] = 'x';
-        }
-    }
-
-    if (cursor && lungime < 12)
-    {
-        masca[lungime] = '_';
-    }
-
-    masca[12] = '\0';
-
-    if (repetare == false)
-    {
-        return afiseazaMesaj(
-            alegeText("INTRODUCERE COD:", "ENTER CODE:"),
-            "",
-            alegeText("Codul format din 12", "12-digit code"),
-            masca  
-        );
-    }
-
-    return afiseazaMesaj(
-        alegeText("INTRODUCERE COD:", "ENTER CODE: "),
-        "",
-        alegeText("Introduceti codul", "Enter code to verify"),
-        masca
-    );
+    char masca[16] = {};
+    pregatestePassword(masca, lungime, cursor);
+    randMasca = 2;
+    if (repetare)
+        return afiseazaMesaj(alegeText("Reintroducere cod:", "Repeat code:"), "", masca, "");
+    return afiseazaMesaj(alegeText("Introducere cod", "Enter a code"),
+                         alegeText("format din 12 cifre:", "of 12 digits:"), masca, "");
 }
 
-
-// METODA: afiseazaPasswordDiferit - Afiseaza mesajul pentru cod gresit.
 bool Display::afiseazaPasswordDiferit()
 {
-    return afiseazaMesaj(
-        alegeText("INTRODUCERE COD:", "ENTER CODE:"),
-        "",
-        alegeText("Cod gresit,", "Wrong code,"),
-        alegeText("reincercati", "try again")
-    );
+    return afiseazaMesaj(alegeText("Introducere cod:", "Enter code:"), "",
+                         alegeText("Cod gresit. Repetati", "Wrong code. Retry"), "");
 }
 
-// METODA: afiseazaPasswordSalvat - Afiseaza confirmarea codului corect si salvat.
 bool Display::afiseazaPasswordSalvat(bool succes)
 {
-    if (succes == true)
-    {
-        return afiseazaMesaj(
-            alegeText("INTRODUCERE COD:", "ENTER CODE:"),
-            "",
-            alegeText("Cod corect", "Correct code"),
-            alegeText("Cod salvat cu succes", "Code saved successfully")
-        );
-    }
-
-    return afiseazaMesaj( ////trebuie sa mai pun o interfata in care sa afisez eroarea de salvare cod in schema
-        alegeText("INTRODUCERE COD:", "ENTER CODE:"),
-        "",
-        alegeText("Eroare salvare cod", "Code save error"),
-        ""
-    );
+    return afiseazaMesaj(alegeText("Introducere cod:", "Enter code:"), "",
+        succes ? alegeText("Cod salvat cu succes", "Code saved")
+               : alegeText("Eroare salvare cod", "Code save error"), "");
 }
-
-
-
 
 // METODA: afiseazaMemorareRFID
 bool Display::afiseazaMemorareRFID(bool seSalveaza)
@@ -1053,7 +911,7 @@ bool Display::afiseazaEroareCitireRFID()
         alegeText("INTRODUCERE CARD:", "CARD ENROLLMENT:"),
         "",
         alegeText("Eroare citire card", "Card reading error"),
-        alegeText("Apropiati din nou cardul", "Present card again")
+        alegeText("Reapropiati cardul", "Present card again")
     );
 }
 
@@ -1063,9 +921,9 @@ bool Display::afiseazaMeniuLimba()
 {
     return afiseazaMesaj(
         alegeText("LIMBA:", "LANGUAGE:"),
-        "1. ROMANA",
-        alegeText("2. ENGLEZA", "2. ENGLISH"),
-        alegeText("3. INAPOI", "3. BACK")
+        "1.Romana",
+        alegeText("2.Engleza", "2. ENGLISH"),
+        alegeText("3.Inapoi", "3. BACK")
     );
 }
 
@@ -1084,58 +942,35 @@ bool Display::afiseazaLimbaSchimbata()
 
 
 
-// METODA: afiseazaMeniuDataOra
+// Se pot transmite si valori partiale, cu x in locul cifrelor necompletate.
+bool Display::afiseazaDataOra(const char* ora, const char* data)
+{
+    char timp[22] = {};
+    formatDataOra(timp, ora, data, true);
+    return afiseazaMesaj(alegeText("Data si ora:", "Date and time:"), "", timp, "");
+}
+
 bool Display::afiseazaMeniuDataOra()
 {
-    return afiseazaMesaj(
-        alegeText("DATA SI ORA:", "DATE AND TIME:"),
-        alegeText("1.DATA", "1.DATE"),
-        alegeText("2.ORA", "2.TIME"),
-        alegeText("3.INAPOI", "3.BACK")
-    );
+    return afiseazaDataOra(nullptr, nullptr);
 }
 
-// METODA: afiseazaEditareData
 bool Display::afiseazaEditareData(const char* data)
 {
-    return afiseazaMesaj(
-        alegeText("DATA SI ORA:", "DATE AND TIME:"),
-        "",
-        alegeText("Data:", "Date:"),
-        data
-    );
+    return afiseazaDataOra(nullptr, data);
 }
 
-// METODA: afiseazaEditareOra
 bool Display::afiseazaEditareOra(const char* ora)
 {
-    return afiseazaMesaj(
-        alegeText("DATA SI ORA:", "DATE AND TIME:"),
-        "",
-        alegeText("Ora:", "Time:"),
-        ora
-    );
+    return afiseazaDataOra(ora, nullptr);
 }
 
-// METODA: afiseazaDataOraSalvate
 bool Display::afiseazaDataOraSalvate(bool succes)
 {
-    if (succes == true)
-    {
-        return afiseazaMesaj(
-            alegeText("DATA SI ORA:", "DATE AND TIME:"),
-            alegeText("Data si ora au fost", "Date and time"),
-            alegeText("actualizate", "were updated"),
-            ""
-        );
-    }
-
-    return afiseazaMesaj(
-        alegeText("DATA SI ORA:", "DATE AND TIME:"),
-        alegeText("Eroare actualizare", "Update error"),
-        alegeText("data si ora", "date and time"),
-        ""
-    );
+    return afiseazaMesaj(alegeText("Data si ora:", "Date and time:"), "",
+        succes ? alegeText("Data si ora au fost", "Date and time")
+               : alegeText("Eroare actualizare", "Update failed"),
+        succes ? alegeText("actualizate", "updated") : "");
 }
 
 // METODA: afiseazaEroare - Primeste textul unui detaliu si il afiseaza sub titlul Eroare sistem. Returneaza succesul afisarii; daca insusi OLED-ul nu comunica, mesajul nu poate fi garantat vizibil.
@@ -1145,50 +980,23 @@ bool Display::afiseazaEroare(const char* detaliu)
 } 
 
 
-// METODA: pregatestePassword - Completeaza tabloul primit cu lungime asteriscuri si adauga _ daca cursor=true si lungime este sub 12. Este apelata intern cu lungime validata si tablou initializat cu zero; nu primeste parola reala si nu transmite pe OLED.
+
+// Prefixul, cele 12 asteriscuri, cursorul si terminatorul incap in 16 octeti.
 void Display::pregatestePassword(char* text, uint8_t lungime, bool cursor)
-{ 
-    for (uint8_t index = 0; index < lungime; index++) // Scrie cate un asterisc pentru fiecare cifra raportata.
-    { 
-        text[index] = '*'; // Nu copiaza si nu cunoaste cifra reala a Password-ului.
-    } 
-    if (lungime < 12 && cursor == true) // Cursorul este permis numai daca mai exista o pozitie libera.
-    { 
-        text[lungime] = '_'; // Apelantul hotaraste daca aceasta faza a cursorului este vizibila.
-    } 
-} 
+{
+    text[0] = '>';
+    text[1] = ':';
+    memset(text + 2, '*', lungime);
+    uint8_t n = 2 + lungime;
+    if (cursor && lungime < 12)
+        text[n++] = '_';
+    text[n] = '\0';
+}
 
-
-// METODA: deseneazaBaterie - Deseneaza in RAM conturul, borna si umplerea bateriei din procentul primit 0..100. Pentru valida=false sau procent peste 100 pune ?; nu citeste ADC, nu calculeaza procentul real si nu transmite separat.
 void Display::deseneazaBaterie(bool valida, uint8_t procent)
-{ 
-    for (int x = 111; x <= 125; x++) // Parcurge latimea pictogramei.
-    { 
-        deseneazaPixel(x, 0); // Marginea de sus.
-        deseneazaPixel(x, 6); // Marginea de jos.
-    } 
-    for (int y = 0; y <= 6; y++) // Parcurge inaltimea pictogramei.
-    { 
-        deseneazaPixel(111, y); // Marginea stanga.
-        deseneazaPixel(125, y); // Marginea dreapta.
-    } 
-    deseneazaPixel(126, 2); // Primul pixel al bornei.
-    deseneazaPixel(126, 3); // Centrul bornei.
-    deseneazaPixel(126, 4); // Completeaza borna.
-    if (valida == false || procent > 100) // Nu foloseste un procent necunoscut sau invalid.
-    { 
-        scrieText(115, 0, "?"); // Arata ca nivelul bateriei nu este cunoscut.
-        return; // Nu inventeaza o incarcare si nu umple interiorul.
-    } 
-    int latimeUmplere = procent * 11 / 100; // Transforma procentul primit in 0..11 coloane de umplere.
-    for (int x = 113; x < 113 + latimeUmplere; x++) // Parcurge numai interiorul care trebuie aprins.
-    { 
-        deseneazaPixel(x, 2); // Pixelul interior de sus.
-        deseneazaPixel(x, 3); // Pixelul interior central.
-        deseneazaPixel(x, 4); // Pixelul interior de jos.
-    } 
-} 
-
-
-///////////////////////////////////
-
+{
+    char text[5] = "?";
+    if (valida && procent <= 100)
+        snprintf(text, sizeof text, "%u%%", unsigned(procent));
+    scrieText(LATIME - 6 * strlen(text), 0, text);
+}
