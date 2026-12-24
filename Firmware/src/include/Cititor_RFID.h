@@ -210,6 +210,8 @@ class Cititor_RFID {
         // Inchide sesiunea RFID si pastreaza eroarea care a cauzat esecul;
         uint8_t inchideSesiuneCuEroare(EroareRFID eroare);
 
+        bool selecteazaCardSalvat(const DateCardRFID &card);
+
     protected:
 
 };

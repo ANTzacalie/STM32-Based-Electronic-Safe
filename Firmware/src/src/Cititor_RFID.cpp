@@ -702,26 +702,11 @@ uint8_t Cititor_RFID::resetareCard()
 
     // Dupa fiecare repornire a campului RF, verificam din nou identitatea
     // cardului inainte de a continua cu urmatoarea etapa.
-    const auto selecteazaCardSalvat = [this, &card]() -> bool
-    {
-        uint8_t uid[RFID_UID_SIZE] = {};
-
-        if (!selecteazaCard1K(uid))
-            return false;
-
-        if (std::memcmp(uid, card.uid, sizeof(uid)) != 0)
-        {
-            setEroare(EroareRFID::CardNeautorizat);
-            return false;
-        }
-
-        return true;
-    };
 
     uint8_t date[RFID_CREDENTIAL_SIZE] = {};
     const uint8_t blocGol[RFID_CREDENTIAL_SIZE] = {};
 
-    if (!selecteazaCardSalvat() ||
+    if (!selecteazaCardSalvat(card) ||
         !autentificaBlocKeyA(BlocCredential, card.keyA, card.uid) ||
         !citesteBloc(BlocCredential, date))
         return inchideSesiuneCuEroare(getUltimaEroare());
@@ -756,7 +741,7 @@ uint8_t Cititor_RFID::resetareCard()
     if (!resetareSesiuneRFID())
         return 0;
 
-    if (!selecteazaCardSalvat() || !modificaKeyA(SectorRFID, card.uid, card.keyA, KeyA_Default))
+    if (!selecteazaCardSalvat(card) || !modificaKeyA(SectorRFID, card.uid, card.keyA, KeyA_Default))
         return inchideSesiuneCuEroare(getUltimaEroare());
 
     // Confirmarea scrierii nu este suficienta. Verificam accesul cu cheia
@@ -764,7 +749,7 @@ uint8_t Cititor_RFID::resetareCard()
     if (!resetareSesiuneRFID())
         return 0;
 
-    if (!selecteazaCardSalvat() ||
+    if (!selecteazaCardSalvat(card) ||
         !autentificaBlocKeyA(BlocCredential, KeyA_Default, card.uid) ||
         !citesteBloc(BlocCredential, date))
         return inchideSesiuneCuEroare(getUltimaEroare());
@@ -1990,4 +1975,20 @@ uint8_t Cititor_RFID::inchideSesiuneCuEroare(EroareRFID eroare)
 
     // Semnalam esecul operatiei;
     return 0;
+}
+
+bool Cititor_RFID::selecteazaCardSalvat(const DateCardRFID &card)
+{
+    uint8_t uid[RFID_UID_SIZE] = {};
+
+    if (!selecteazaCard1K(uid))
+        return false;
+
+    if (std::memcmp(uid, card.uid, sizeof(uid)) != 0)
+    {
+        setEroare(EroareRFID::CardNeautorizat);
+        return false;
+    }
+
+    return true;
 }
