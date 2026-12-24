@@ -56,6 +56,8 @@ enum class RFID_MEM_ERR : uint8_t {
 ////////////////////////////////////////////////////////
 // Identificatorul unei configuratii RFID;
 // In memoria little-endian formeaza caracterele "RFID";
+// Aici static limiteaza numele constantelor la fiecare fisier .cpp care
+// include antetul. constexpr permite folosirea valorilor la compilare.
 static constexpr uint32_t RFID_MAGIC = 0x44494652U;
 
 // Versiunea curenta a structurii de date;
@@ -177,6 +179,8 @@ class Memorie_RFID
 
         // constexpr spune compilatorului sa seteaza valoarea in variabla la compilare, nu la runtime;
         // Adresa primei locatii din pagina 127;
+        // Parametrii paginii Flash sunt aceiasi pentru toate obiectele.
+        // Cu static, constantele apartin clasei si nu ocupa loc in fiecare obiect.
         static constexpr uint32_t ADRESA_FLASH = 0x0801FC00U;
 
         // Dimensiunea paginii flash este de 1KB;

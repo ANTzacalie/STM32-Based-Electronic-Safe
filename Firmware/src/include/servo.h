@@ -17,6 +17,8 @@ class Servo
         void setAngle(uint8_t angle);
 
     private:
+        // Unghiurile sunt comune tuturor obiectelor clasei.
+        // Cu static, fiecare obiect evita sa pastreze o copie a acestor constante.
         static constexpr uint8_t CLOSED_ANGLE = 90;
         static constexpr uint8_t OPEN_ANGLE = CLOSED_ANGLE + 90;
         void initializarePWM();

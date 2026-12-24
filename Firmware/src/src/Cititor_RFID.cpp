@@ -6,6 +6,7 @@
 using namespace MFRC522_Const;
 
 // In configuratia de transport putem pastra Key B la rescrierea trailerului.
+// Verificarea este folosita doar aici, deci static limiteaza numele la acest fisier.
 static bool areAccesTransport(const uint8_t trailer[16])
 {
     return trailer[6] == TransportAccessByte6 &&
@@ -708,7 +709,7 @@ uint8_t Cititor_RFID::resetareCard()
         if (!selecteazaCard1K(uid))
             return false;
 
-        if (std::memcmp(uid, card.uid, sizeof uid) != 0)
+        if (std::memcmp(uid, card.uid, sizeof(uid)) != 0)
         {
             setEroare(EroareRFID::CardNeautorizat);
             return false;
@@ -727,9 +728,9 @@ uint8_t Cititor_RFID::resetareCard()
 
     // Daca s-a intrerupt operatia dupa golirea blocului 4, putem relua
     // cu aceeasi cheie din Flash. Nu suprascriem alte date necunoscute.
-    const bool dejaGol = std::memcmp(date, blocGol, sizeof date) == 0;
+    const bool dejaGol = std::memcmp(date, blocGol, sizeof(date)) == 0;
 
-    if (!dejaGol && std::memcmp(date, card.credential, sizeof date) != 0)
+    if (!dejaGol && std::memcmp(date, card.credential, sizeof(date)) != 0)
         return inchideSesiuneCuEroare(EroareRFID::CardNeautorizat);
 
     // Verificam compatibilitatea trailerului INAINTE de prima scriere.
@@ -747,7 +748,7 @@ uint8_t Cititor_RFID::resetareCard()
         if (!scrieBloc(BlocCredential, blocGol) || !citesteBloc(BlocCredential, date))
             return inchideSesiuneCuEroare(getUltimaEroare());
 
-        if (std::memcmp(date, blocGol, sizeof date) != 0)
+        if (std::memcmp(date, blocGol, sizeof(date)) != 0)
             return inchideSesiuneCuEroare(EroareRFID::EroareScriere);
     }
 
@@ -768,7 +769,7 @@ uint8_t Cititor_RFID::resetareCard()
         !citesteBloc(BlocCredential, date))
         return inchideSesiuneCuEroare(getUltimaEroare());
 
-    if (std::memcmp(date, blocGol, sizeof date) != 0)
+    if (std::memcmp(date, blocGol, sizeof(date)) != 0)
         return inchideSesiuneCuEroare(EroareRFID::EroareScriere);
 
     if (!resetareSesiuneRFID())

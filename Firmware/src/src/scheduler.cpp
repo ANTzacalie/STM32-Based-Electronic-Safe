@@ -3,6 +3,8 @@
 #include "stm32f1xx_hal.h"
 
 // Lista task-urilor;
+// static tine lista, numarul de task-uri si contorul tick interne acestui
+// fisier. Restul programului le gestioneaza prin functiile schedulerului.
 static task_t tasks[MAX_TASKS];
 
 // Numarul task-urilor inregistrate;
@@ -47,6 +49,8 @@ bool scheduler_add(task_func_t task, uint32_t period, bool independent)
 
 // Ambele moduri de executie folosesc aceleasi scadente. Un task deja servit
 // in scheduler_yield() isi pastreaza noua scadenta cand revenim in scheduler_run().
+// static pastreaza run_due ca functie interna. Din alte fisiere se
+// apeleaza scheduler_run() sau scheduler_yield().
 static void run_due(bool independentOnly)
 {
     for (uint8_t i = 0; i < task_count; i++)

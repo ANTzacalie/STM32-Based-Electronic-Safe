@@ -1,7 +1,7 @@
-#include <Safe.h>
+#include <System.h>
 #include <string.h>
 
-Safe::Safe() 
+System::System() 
 {
     strcpy(parola, PAROLA_DEFAULT);
     parola_schimbata = false;
@@ -18,7 +18,7 @@ Safe::Safe()
     flash_incarca();
 }
 
-bool Safe::sys_clk_config()
+bool System::sys_clk_config()
 {
     RCC_OscInitTypeDef RCC_OscInitStruct = {};
     RCC_ClkInitTypeDef RCC_ClkInitStruct = {};
@@ -67,7 +67,7 @@ bool Safe::sys_clk_config()
     return true;
 }
 
-uint16_t Safe::calculeaza_suma(const uint8_t* date, uint16_t lungime)
+uint16_t System::calculeaza_suma(const uint8_t* date, uint16_t lungime)
 {
     uint16_t suma = 0;
 
@@ -79,7 +79,7 @@ uint16_t Safe::calculeaza_suma(const uint8_t* date, uint16_t lungime)
     return suma;
 }
 
-void Safe::flash_incarca() // citim datele din Flash
+void System::flash_incarca() // citim datele din Flash
 {
         // Citim structura in RAM pentru a putea recalcula suma de control
         // fara sa scriem la adresa paginii Flash.
@@ -110,7 +110,7 @@ void Safe::flash_incarca() // citim datele din Flash
 }
 
 
-bool Safe::flash_salveaza() // scriem datele in Flash
+bool System::flash_salveaza() // scriem datele in Flash
 {
     DateSeif date = {};
 
@@ -128,7 +128,7 @@ bool Safe::flash_salveaza() // scriem datele in Flash
     // Comparam cu datele persistente. De exemplu, doua apeluri porneste_alarma()
     // consecutive necesita o singura scriere daca prima a reusit. Daca a esuat,
     // diferenta fata de Flash permite o noua incercare.
-    if(memcmp(reinterpret_cast<const void*>(FLASH_PAGINA), &date, sizeof date) == 0)
+    if(memcmp(reinterpret_cast<const void*>(FLASH_PAGINA), &date, sizeof(date)) == 0)
     {
         setEroare(EroareSeif::NicioEroare);
         return true;
@@ -178,7 +178,7 @@ bool Safe::flash_salveaza() // scriem datele in Flash
     return true;
 }
 
-bool Safe::parola_valida(const char* parola_de_verificat)
+bool System::parola_valida(const char* parola_de_verificat)
 {
     if(parola_de_verificat == nullptr)
     {
@@ -201,7 +201,7 @@ bool Safe::parola_valida(const char* parola_de_verificat)
     return true;
 }
 
-bool Safe::verifica_parola(const char* parola_introdusa)  // verifica parola
+bool System::verifica_parola(const char* parola_introdusa)  // verifica parola
 {
     if(parola_valida(parola_introdusa) == false)
     {
@@ -217,7 +217,7 @@ bool Safe::verifica_parola(const char* parola_introdusa)  // verifica parola
 }
 
 
-bool Safe::schimba_parola(const char* parola_veche, const char* parola_noua) // schimba parola
+bool System::schimba_parola(const char* parola_veche, const char* parola_noua) // schimba parola
 {
     if(verifica_parola(parola_veche) == false)
     {
@@ -239,17 +239,17 @@ bool Safe::schimba_parola(const char* parola_veche, const char* parola_noua) // 
     return flash_salveaza();
 }
 
-bool Safe::este_parola_default() // verifica daca parola este cea default
+bool System::este_parola_default() // verifica daca parola este cea default
 {
     return !parola_schimbata;
 }
 
-uint8_t Safe::get_contor_parola()
+uint8_t System::get_contor_parola()
 {
     return contor_parola_incorecta;
 }
 
-void Safe::parola_gresita()
+void System::parola_gresita()
 {
     if(contor_parola_incorecta < MAX_INCERCARI)
     {
@@ -266,7 +266,7 @@ void Safe::parola_gresita()
     flash_salveaza();
 }
 
-void Safe::parola_corecta()
+void System::parola_corecta()
 {
     if(alarma == true || blocat == true)
     {
@@ -279,39 +279,39 @@ void Safe::parola_corecta()
     flash_salveaza();
 }
 
-bool Safe::este_alarma()
+bool System::este_alarma()
 {
     return alarma;
 }
 
 
-void Safe::porneste_alarma()
+void System::porneste_alarma()
 {
     alarma = true;
     flash_salveaza();
 }
 
 
-void Safe::opreste_alarma()
+void System::opreste_alarma()
 {
     alarma = false;
     flash_salveaza();
 }
 
 
-bool Safe::este_blocat()
+bool System::este_blocat()
 {
     return blocat;
 }
 
 
-uint16_t Safe::get_secunde_blocare()
+uint16_t System::get_secunde_blocare()
 {
     return secunde_blocare;
 }
 
 
-void Safe::actualizeaza_blocare(uint16_t secunde)
+void System::actualizeaza_blocare(uint16_t secunde)
 {
     if(secunde > TIMP_BLOCARE_SECUNDE)
     {
@@ -323,18 +323,20 @@ void Safe::actualizeaza_blocare(uint16_t secunde)
     if(secunde == 0 && blocat == true)
     {
         blocat = false;
+        // Dupa pauza permitem o noua serie de incercari, pastrand avertizarea.
+        contor_parola_incorecta = 0;
         flash_salveaza();
     }
 }
 
 
-EroareSeif Safe::getLastError()
+EroareSeif System::getLastError()
 {
     return ultimaEroare;
 }
 
 
-void Safe::setEroare(EroareSeif eroare)
+void System::setEroare(EroareSeif eroare)
 {
     ultimaEroare = eroare;
 }

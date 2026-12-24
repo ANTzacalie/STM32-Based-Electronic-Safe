@@ -2,7 +2,7 @@
 #define BATTERY_H
 
 #include "stm32f1xx_hal.h"
-#include <Safe.h>
+#include <System.h>
 
 enum class BATT_ERR : uint8_t
 {

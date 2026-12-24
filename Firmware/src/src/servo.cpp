@@ -1,6 +1,8 @@
 #include <servo.h>
 
 // Limitele impulsului in microsecunde (timerul numara in microsecunde).
+// Limitele si calculul impulsului sunt static pentru ca doar servo.cpp
+// are nevoie de ele. Celelalte fisiere folosesc direct clasa Servo.
 static const uint32_t SERVO_MIN_PULSE_US = 1000;
 static const uint32_t SERVO_MAX_PULSE_US = 2000;
 

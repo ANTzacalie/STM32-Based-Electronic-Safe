@@ -10,7 +10,7 @@ void Buzzer::initializarePWM()
 {
     __HAL_RCC_TIM3_CLK_ENABLE();
 
-    // APB1 /2 in Safe::sys_clk_config -> TIM3 la 72 MHz, un pas de 1 us.
+    // APB1 /2 in System::sys_clk_config -> TIM3 la 72 MHz, un pas de 1 us.
     htim3.Instance = TIM3;
     htim3.Init.Prescaler = 71;
     htim3.Init.Period = 499;

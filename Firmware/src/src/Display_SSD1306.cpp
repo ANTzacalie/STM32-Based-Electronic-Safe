@@ -116,7 +116,7 @@ void Display::setEnglish(bool engleza) // Schimba numai alegerea textelor afisaj
 // METODA 06: stergeBuffer - Goleste imaginea din RAM. Nu trimite nimic: textul deja vizibil pe OLED ramane pana cand se apeleaza afiseaza.
 void Display::stergeBuffer() // Inlocuieste clear cu un nume care spune clar ce se sterge.
 { // golirea imaginii locale.
-    memset(buffer, 0, sizeof buffer);
+    memset(buffer, 0, sizeof(buffer));
     // Dupa stergere trimitem inclusiv paginile goale, ca sa dispara textul vechi.
     paginiModificate = (1U << (ULTIMA_PAGINA + 1)) - 1U;
 }
@@ -228,7 +228,7 @@ bool Display::afiseaza()
         // avanseaza automat la urmatoarea coloana dupa fiecare octet de imagine.
         uint8_t zona[] = {CONTROL_COMENZI, COMANDA_COLOANE, PRIMA_COLOANA,
                           ULTIMA_COLOANA, COMANDA_PAGINI, pagina, pagina};
-        if (!transmite(zona, sizeof zona))
+        if (!transmite(zona, sizeof(zona)))
             return false;
 
         // Pentru un rand trimitem patru pachete. Inaintea fiecaruia, transmite()
@@ -237,7 +237,7 @@ bool Display::afiseaza()
         {
             // Pozitia 0 ramane rezervata prefixului CONTROL_PIXELI.
             memcpy(pachet + 1, buffer + pagina * LATIME + x, OCTETI_PACHET);
-            if (!transmite(pachet, sizeof pachet))
+            if (!transmite(pachet, sizeof(pachet)))
                 return false;
         }
         // Scoatem pagina din masca doar dupa succesul tuturor pachetelor ei.
@@ -267,7 +267,7 @@ bool Display::setLuminozitate(uint8_t contrast) // Primeste direct o valoare de 
         return false; // Pastreaza imaginea si diagnosticul existent.
     } 
     uint8_t comenzi[] = {CONTROL_COMENZI, COMANDA_CONTRAST, contrast}; // Pregateste doar comanda de contrast si valoarea ceruta.
-    return transmite(comenzi, uint16_t(sizeof comenzi)); // Trimite schimbarea fara clear, redesenare sau modificarea Password-ului.
+    return transmite(comenzi, uint16_t(sizeof(comenzi))); // Trimite schimbarea fara clear, redesenare sau modificarea Password-ului.
 } 
 
 // METODA: luminozitateMinima - Apeleaza setLuminozitate cu valoarea numita CONTRAST_MINIM, adica 1, si returneaza rezultatul. Nu decide cand intra seiful in standby.
@@ -305,7 +305,7 @@ bool Display::setPornit(bool pornit) // Controleaza doar afisarea panoului, nu a
         comenzi[1] = COMANDA_PORNIRE; // Inlocuieste comanda OFF cu ON.
     }
     
-    return transmite(comenzi, uint16_t(sizeof comenzi)); // Trimite numai comanda, fara sa schimbe imaginea din RAM.
+    return transmite(comenzi, uint16_t(sizeof(comenzi))); // Trimite numai comanda, fara sa schimbe imaginea din RAM.
 } 
 
 // METODA: afiseazaMesaj - Primeste patru texte, sterge bufferul din RAM, le deseneaza pe cele patru randuri si abia apoi trimite imaginea. Nu trimite un ecran gol intre mesaje si returneaza rezultatul afisarii.
@@ -426,7 +426,7 @@ bool Display::configureazaOLED() // Pregateste comenzile SSD1306 pentru un panou
         COMANDA_NORMAL, // Afiseaza normal, fara inversare.
         COMANDA_OPRIRE_SCROLL // Nu deplaseaza automat imaginea.
     };
-    return transmite(comenzi, uint16_t(sizeof comenzi)); // Trimite secventa; sizeof numara octetii tabloului.
+    return transmite(comenzi, uint16_t(sizeof(comenzi))); // Trimite secventa; sizeof(comenzi) numara octetii tabloului.
 } 
 
 // METODA: transmite - Primeste un pachet intern si lungimea lui si il trimite prin HAL_I2C_Master_Transmit cu timeout pe pachet. La esec retrage initializat si retine timeout/comenzi/imagine; la succes retine NicioEroare si returneaza true.
@@ -581,7 +581,7 @@ bool Display::afiseazaPrincipal(const char* stare, const char* ora, const char* 
 {
     char titlu[17] = {};
     char timp[22] = {};
-    snprintf(titlu, sizeof titlu, "%.16s", stare ? stare : alegeText("SEIF BLOCAT", "SAFE LOCKED"));
+    snprintf(titlu, sizeof(titlu), "%.16s", stare ? stare : alegeText("SEIF BLOCAT", "SAFE LOCKED"));
     formatDataOra(timp, ora, data, false);
     stergeBuffer();
     scrieRand(0, titlu);
@@ -608,7 +608,7 @@ bool Display::afiseazaPassword(uint8_t lungime, uint8_t incercari, bool cursor, 
                              alegeText("Introducere cod:", "Enter code:"), masca, "");
 
     char ramase[22] = {};
-    snprintf(ramase, sizeof ramase, "%s: %u", alegeText("Incercari", "Attempts"), unsigned(incercari));
+    snprintf(ramase, sizeof(ramase), "%s: %u", alegeText("Incercari", "Attempts"), unsigned(incercari));
     return afiseazaMesaj(alegeText("Introducere parola:", "Enter password:"), "", masca, ramase);
 }
 
@@ -650,7 +650,7 @@ bool Display::afiseazaPasswordIncorect(uint8_t incercari, bool alarma, uint8_t l
     char masca[16] = {};
     char ramase[22] = {};
     pregatestePassword(masca, lungime, cursor);
-    snprintf(ramase, sizeof ramase, "%s %u %s", alegeText("Mai aveti", "You have"),
+    snprintf(ramase, sizeof(ramase), "%s %u %s", alegeText("Mai aveti", "You have"),
              unsigned(incercari), incercari == 1 ? alegeText("incercare", "attempt")
                                                  : alegeText("incercari", "attempts"));
     randMasca = alarma ? 3 : 2;
@@ -752,7 +752,7 @@ bool Display::afiseazaBlocare(uint16_t secunde, bool alarma)
     uint16_t restSecunde = secunde % 60;
 
     char timp[22] = {};
-    snprintf(timp, sizeof timp, "%s%02u:%02u %s",
+    snprintf(timp, sizeof(timp), "%s%02u:%02u %s",
              alegeText("Asteptati: ", "Wait: "),
              unsigned(minute),
              unsigned(restSecunde), alegeText("sau", "or"));
@@ -997,6 +997,6 @@ void Display::deseneazaBaterie(bool valida, uint8_t procent)
 {
     char text[5] = "?";
     if (valida && procent <= 100)
-        snprintf(text, sizeof text, "%u%%", unsigned(procent));
+        snprintf(text, sizeof(text), "%u%%", unsigned(procent));
     scrieText(LATIME - 6 * strlen(text), 0, text);
 }

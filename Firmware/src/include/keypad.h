@@ -13,6 +13,8 @@
 class Keypad
 {
     public:
+        // Dimensiunile si timpii tastaturii sunt aceiasi pentru toate obiectele.
+        // Cu static, constantele apartin clasei si nu ocupa loc in fiecare obiect.
         static constexpr uint8_t  KEYPAD_ROWS        = 4;    // numar randuri
         static constexpr uint8_t  KEYPAD_COLS        = 3;    // numar coloane
         static constexpr uint8_t  KEYPAD_BUFFER_SIZE = 8;    // cate taste pot astepta in buffer
@@ -35,6 +37,8 @@ class Keypad
         // Scoate si returneaza cea mai veche tasta din buffer
         // ('0'-'9', '*', '#') sau KEYPAD_NO_KEY daca bufferul e gol.
         char getKey();
+        // Spre deosebire de getKey(), nu consuma evenimentele din buffer.
+        char tastaApasata() const { return stableKey_; }
 
         // Goleste bufferul (util dupa un PIN gresit sau la schimbarea ecranului).
         void clearBuffer();

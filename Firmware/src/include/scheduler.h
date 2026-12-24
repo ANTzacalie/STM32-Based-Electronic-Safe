@@ -24,7 +24,7 @@
         Battery	        Scheduler	    1–10 ms
         Display_SSD1306	Scheduler	    50–100 ms sau la schimbări
         Cititor_RFID	Scheduler	    20–50 ms
-        Safe(*)	        Scheduler	    10–20 ms
+        System(*)	        Scheduler	    10–20 ms
         Led	            Scheduler	    20–50 ms
         Buzzer	        Timer hardware	TON-Generare independentă de scheduler
         Servo	        PWM hardware	Generare independentă de scheduler

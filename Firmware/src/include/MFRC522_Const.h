@@ -259,6 +259,8 @@ namespace MFRC522_Const
     //////////////////////////////////////////////////////
 
     // Valoarea SAK acceptata pentru cardurile MIFARE Classic 1K;
+    // Aici static limiteaza numele constantelor la fiecare fisier .cpp care
+    // include antetul. constexpr permite folosirea valorilor la compilare.
     static constexpr uint8_t SAK_MIFARE_Classic_1K = 0x08U;
 
     // Cascade Tag, indica existenta unui nivel UID suplimentar;

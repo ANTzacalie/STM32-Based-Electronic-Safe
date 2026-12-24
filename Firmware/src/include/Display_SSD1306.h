@@ -140,6 +140,8 @@ class Display
         
 
         // Adresele si comenzile au nume proprii, ca sa nu fie ascunse in functii.
+        // Comenzile si tabelele de pixeli sunt comune tuturor obiectelor clasei.
+        // Cu static, fiecare obiect evita sa pastreze o copie a acestor constante.
         static const uint8_t ADRESA_OLED_PRINCIPALA = 0x3C; // Prima adresa I2C incercata, pe sapte biti.
         static const uint8_t ADRESA_OLED_ALTERNATIVA = 0x3D; // A doua adresa I2C incercata.
         

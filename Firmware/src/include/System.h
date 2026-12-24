@@ -1,5 +1,5 @@
-#ifndef SAFE_H
-#define SAFE_H
+#ifndef SYSTEM_H
+#define SYSTEM_H
 
 #include "stm32f1xx_hal.h"
 #include <memory_handleError.h>
@@ -37,11 +37,11 @@ struct DateSeif {
     uint8_t padding;
     uint16_t secunde_blocare;
 };
-class Safe {
+class System {
 
     public:
 
-        Safe();
+        System();
 
         bool verifica_parola(const char* parola_introdusa);
         bool schimba_parola(const char* parola_veche, const char* parola_noua);

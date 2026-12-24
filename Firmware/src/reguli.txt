@@ -103,7 +103,7 @@
         - Antonio -> Testare Cititor_RFID si Memorie_RFID complet;
         - Antonio -> Implementare intreruperi;
         - Antonio -> modificare clasa buzzer pentru a nu mai trebui specificat portul si pinul. Cat si modificare clase keypad si led pentru a avea initializare in constructor;
-        
+        - Mario&Antonio -> scriere logica buclei principale, modificare scheduler, modificarea tuturor claselor pentru a reduce logica blocanta, implementare clasa Aplicatie;
 
     [23 decembrie 2026]
     Saptamana 8[incompleta]:
@@ -120,8 +120,7 @@
 
     [8 ianuarie 2027]
     Saptamana 11:
-       {Antonio} - Testare&debuging logica led, buzzer si Servo;
-       {TOTI?}   - Implementari, screirea logici principale de functionare, clasa Seif, intreruperi etc....;
+       
        {Antonio} - Testare&debuging implementari a logici generale;
 
        *** Daca cineva nu si-a terminat partea, va fi scoasa din proiect sau implementata simplificat de ceilalti; ***
@@ -133,11 +132,11 @@
     [17 - 18 ianuarie 2027 -> FINALIZARE]
     Saptamana 13:
         {TOTI}- Intocmire documentatiei, prezentare, revizuire cod, testari scurte;
-        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
+        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI;
 
     [DATA DE 10-11 febroarie 2027 -> TESTARE FINALA SI REVIZUIRE]
         {Antonio, TOTI}- O testare finala a seifului, revizuire de parametrii si functionalitati, formularea finala a documentatiei si a prezentarii;
-        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI DECAT MINORE(ERORI/BUGS);
+        {TOTI}- NU VA EXISTA MODIFICARI ASUPRA CODULUI;
 
 /*
 *** // STAGI DE EXECUTARE PROIECT // ***
